@@ -1,0 +1,161 @@
+{
+  "profile": "BRIDGE-ACCOUNT-INQUIRY",
+  "operation": "ACCOUNT-DETAILS",
+  "cases": [
+    {
+      "name": "first request, no counter yet",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 10
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": false,
+        "daily_drawn_inr": 0
+      }
+    },
+    {
+      "name": "under the quota",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 10
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "last permitted request",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 10
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 9
+      }
+    },
+    {
+      "name": "quota used up",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 10
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 10
+      }
+    },
+    {
+      "name": "count past the quota",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 10
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 25
+      }
+    },
+    {
+      "name": "zero limit",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 0
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 0
+      }
+    },
+    {
+      "name": "tight limit",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 2
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "missing limit",
+      "facts": {},
+      "values": {},
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "only the balance limit in the state",
+      "facts": {},
+      "values": {
+        "R-ACC-BAL-DAILY": 5
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "mistyped limit",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": "10"
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "fractional limit",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 4.5
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "negative limit",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": -1
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "mistyped counter",
+      "facts": {},
+      "values": {
+        "R-ACC-READ-DAILY": 10
+      },
+      "now": "2026-11-27T14:30:00+05:30",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": "2"
+      }
+    }
+  ],
+  "allowed_widening": []
+}

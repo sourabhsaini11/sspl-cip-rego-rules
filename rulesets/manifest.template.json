@@ -116,6 +116,13 @@
       "package": "cip.pde.bridge_account_inquiry.v1",
       "path": "bridge_account_inquiry/v1",
       "risk_class": "LOW_RISK"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-INQUIRY",
+      "version": "v2",
+      "package": "cip.pde.bridge_account_inquiry.v2",
+      "path": "bridge_account_inquiry/v2",
+      "risk_class": "LOW_RISK"
     }
   ]
 }
