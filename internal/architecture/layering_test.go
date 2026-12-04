@@ -24,10 +24,13 @@ var allowed = map[string][]string{
 	module + "/cmd/rules-conformance": {module + "/internal/conformance"},
 	module + "/cmd/rules-gen":         {module + "/internal/rulesgen"},
 	module + "/cmd/rules-pairtest":    {module + "/internal/pairtest"},
+	// rules-submit reads its token file through the same capped reader as every other input.
+	module + "/cmd/rules-submit": {module + "/internal/rulesubmit", module + "/internal/safefs"},
 	// Every gate reads its inputs through the one capped, symlink-refusing reader (SEC-09); safefs imports nothing of ours.
 	module + "/internal/conformance": {module + "/internal/safefs"},
 	module + "/internal/rulescheck":  {module + "/internal/safefs"},
 	module + "/internal/rulesgen":    {module + "/internal/safefs"},
+	module + "/internal/rulesubmit":  {module + "/internal/safefs"},
 	// The pair gate reuses the conformance runner to evaluate rules; nothing else crosses.
 	module + "/internal/pairtest": {module + "/internal/conformance", module + "/internal/safefs"},
 }

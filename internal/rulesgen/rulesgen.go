@@ -25,6 +25,10 @@ type Options struct {
 	// the same rules and templates always give the same bundle bytes. Empty keeps the legacy layout, with the bindings in
 	// the bundle manifest, until the PDS loads policy data (plan Task 10). It must differ from Out and be empty too.
 	PolicyDataOut string
+	// ApprovedFile, when set, is the Landing Zone's list of approved ruleset versions (GET /policy/rulesets?status=APPROVED,
+	// saved to a file). Assembly then refuses any manifest ruleset that is not approved there with the same content digest,
+	// before it writes anything.
+	ApprovedFile string
 }
 
 // Skip is a configured rule that produced no binding, and why.
@@ -132,6 +136,11 @@ func Generate(o Options) (Report, error) {
 	templates, err := readTemplates(o.Root)
 	if err != nil {
 		return Report{}, err
+	}
+	if o.ApprovedFile != "" {
+		if err := checkApproved(o.Root, m, o.ApprovedFile); err != nil {
+			return Report{}, err
+		}
 	}
 
 	files := map[string][]byte{}

@@ -117,6 +117,33 @@ ships in the bundle (never the tests), the commit, and an empty `review.evidence
 merge request: the repository cannot know who approved it. Provisional design, to be verified with the Landing
 Zone owners: `../sspl-cip-policy-decision-service/docs/policy-binding.md`.
 
+### Submitting for approval, and shipping only what is approved
+
+A ruleset version may ship only after the Policy Governance Service has approved it, and a different person than the
+merge-request author must approve it. The pipeline's part, after `make check`, `make conformance` and `make pairtest` are green:
+
+```bash
+# mr.json is written by the pipeline from the merged MR: {"mr_url", "author", "reviewers": [...], "approved_at"}
+go run ./cmd/rules-gen -proposals build/proposals -git-commit "$(git rev-parse HEAD)" -evidence mr.json
+# conformance.json: {"check":"pass","conformance":"pass","pairtest":"pass","testpack_ref":"TESTPACK-..."}
+go run ./cmd/rules-submit -proposals build/proposals -conformance conformance.json \
+    -lz https://<landing-zone>/bridge-control/v1 -token-file /path/to/pipeline-token
+```
+
+`rules-submit` prints one line per version (profile, version, proposal reference, status) and is safe to run again. The token comes
+from a file only and is never printed; plain `http://` is refused except for localhost. It only submits: approval happens in the
+Landing Zone (`can_approve_policy_proposal`, held by `POLICY_APPROVER`).
+
+To assemble a bundle, save the Landing Zone's approved list (`GET /bridge-control/v1/policy/rulesets?status=APPROVED`) and pass it:
+
+```bash
+go run ./cmd/rules-gen ... -out /path/to/unsigned -approved approved.json
+```
+
+Assembly stops, writing nothing, if any ruleset in `manifest.template.json` is not approved there or has changed since approval
+(different content digest). The approval covers the two shipped files, the package, the entry point and the input contract; it does not yet cover `templates/*/rule.rego`, which also ship in the bundle. The conformance file is composed by the pipeline from the real gate results; `rules-submit` cannot tell
+whether its values are true, so the pipeline must write them from the exit codes of the three commands.
+
 `make check` also covers the templates and the template reasons in `contract/reasons.json`
 (`template_reasons`, registered per rule type).
 
