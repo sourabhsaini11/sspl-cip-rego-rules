@@ -31,9 +31,9 @@ conformance: mutate compat
 vuln:
 	govulncheck ./...
 
-## pairtest: the pair conformance gate (configuration and policy tested together); writes the TESTPACK- record pds-release requires
+## pairtest: the pair conformance gate (configuration and policy tested together) for every spec; writes the TESTPACK- records pds-release requires, one per ruleset
 pairtest:
-	go run ./cmd/rules-pairtest -spec conformance/pairs/bridge_upi_v7.json -out build/testpack-upi-v7.json
+	go run ./cmd/rules-pairtest -all -out-dir build/testpacks
 
 ## fuzz: 20 s per parser target; a crashing input is saved under testdata/fuzz and must be committed with its fix (SSPL-NFR 15.2)
 fuzz:

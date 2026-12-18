@@ -1,0 +1,128 @@
+{
+  "profile": "BRIDGE-BALANCE-ENQUIRY-E2E",
+  "version": "v2",
+  "operation": "BALANCE-ENQUIRY-E2E",
+  "description": "Pair conformance for BRIDGE-BALANCE-ENQUIRY-E2E v2: the daily quota and the dev night window (15:00-15:50 IST, one less). Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "R-ACC-BAL-DAILY": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "R-ACC-BAL-DAILY": 20
+    },
+    "l2": {
+      "R-ACC-BAL-DAILY": 10
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 5
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 15
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 5
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "an enquiry within the quota outside the night window is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "BALANCE_WITHIN_DAILY_QUOTA",
+      "now": "2026-10-15T12:00:00+05:30",
+      "live": {
+        "daily_drawn_inr": 4
+      }
+    },
+    {
+      "name": "the same enquiry inside the night window passes the night cap",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "DENY",
+      "want_reason": "NIGHT_CAP_EXCEEDED",
+      "now": "2026-10-15T15:10:00+05:30",
+      "live": {
+        "daily_drawn_inr": 4
+      }
+    },
+    {
+      "name": "an enquiry inside the night window under the night cap is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "BALANCE_WITHIN_DAILY_QUOTA",
+      "now": "2026-10-15T15:10:00+05:30",
+      "live": {
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "the window ends at 15:50",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "BALANCE_WITHIN_DAILY_QUOTA",
+      "now": "2026-10-15T15:50:00+05:30",
+      "live": {
+        "daily_drawn_inr": 4
+      }
+    },
+    {
+      "name": "past the approved quota is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "DENY",
+      "want_reason": "BALANCE_DAILY_QUOTA_EXCEEDED",
+      "now": "2026-10-15T12:00:00+05:30",
+      "live": {
+        "daily_drawn_inr": 5
+      }
+    }
+  ]
+}

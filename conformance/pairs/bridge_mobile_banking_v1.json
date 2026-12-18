@@ -1,0 +1,115 @@
+{
+  "profile": "BRIDGE-MOBILE-BANKING",
+  "version": "v1",
+  "operation": "DEVICE_ENROL",
+  "description": "Pair conformance for BRIDGE-MOBILE-BANKING v1: device trust, consent and bank scope. The ruleset reads no configured value.",
+  "configuration": {
+    "schema": {},
+    "l1": {},
+    "l2": {},
+    "cases": [],
+    "none": true
+  },
+  "runtime": [
+    {
+      "name": "a known device with valid consent enrols",
+      "values_from": "",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subject_bank_id": "KGB001",
+        "device_trust": "KNOWN",
+        "consent": "VALID"
+      },
+      "want_result": "PERMIT",
+      "want_reason": "DEVICE_KNOWN"
+    },
+    {
+      "name": "an unknown device steps up",
+      "values_from": "",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subject_bank_id": "KGB001",
+        "device_trust": "UNKNOWN",
+        "consent": "VALID"
+      },
+      "want_result": "STEP_UP",
+      "want_reason": "DEVICE_UNVERIFIED"
+    },
+    {
+      "name": "a revoked device is denied",
+      "values_from": "",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subject_bank_id": "KGB001",
+        "device_trust": "REVOKED",
+        "consent": "VALID"
+      },
+      "want_result": "DENY",
+      "want_reason": "DEVICE_REVOKED"
+    },
+    {
+      "name": "consent that is not valid is denied",
+      "values_from": "",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subject_bank_id": "KGB001",
+        "device_trust": "KNOWN",
+        "consent": "WITHDRAWN"
+      },
+      "want_result": "DENY",
+      "want_reason": "CONSENT_NOT_VALID"
+    },
+    {
+      "name": "another bank's customer is out of scope",
+      "values_from": "",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subject_bank_id": "KGB002",
+        "device_trust": "KNOWN",
+        "consent": "VALID"
+      },
+      "want_result": "DENY",
+      "want_reason": "BANK_SCOPE_MISMATCH"
+    },
+    {
+      "name": "a balance enquiry from a known device in a valid session is permitted",
+      "values_from": "",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subject_bank_id": "KGB001",
+        "device_trust": "KNOWN",
+        "session_valid": true
+      },
+      "want_result": "PERMIT",
+      "want_reason": "READ_ONLY_PERMITTED",
+      "operation": "BALANCE_ENQUIRY"
+    },
+    {
+      "name": "a balance enquiry in an unverified session steps up",
+      "values_from": "",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subject_bank_id": "KGB001",
+        "device_trust": "KNOWN",
+        "session_valid": false
+      },
+      "want_result": "STEP_UP",
+      "want_reason": "SESSION_NOT_VERIFIED",
+      "operation": "BALANCE_ENQUIRY"
+    }
+  ]
+}

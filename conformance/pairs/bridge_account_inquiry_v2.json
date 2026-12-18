@@ -1,0 +1,141 @@
+{
+  "profile": "BRIDGE-ACCOUNT-INQUIRY",
+  "version": "v2",
+  "operation": "ACCOUNT-DETAILS",
+  "description": "Pair conformance for BRIDGE-ACCOUNT-INQUIRY v2: the account-details and balance quotas; the mini statement has none. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "R-ACC-BAL-DAILY": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "R-ACC-READ-DAILY": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "R-ACC-BAL-DAILY": 20,
+      "R-ACC-READ-DAILY": 20
+    },
+    "l2": {
+      "R-ACC-READ-DAILY": 10
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 5,
+          "R-ACC-READ-DAILY": 3
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 5,
+          "R-ACC-READ-DAILY": 12
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 5,
+          "R-ACC-READ-DAILY": 3
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "account details within the approved read quota are permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "ACCOUNT_DETAILS_WITHIN_DAILY_QUOTA",
+      "live": {
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "account details past the approved read quota are denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "DENY",
+      "want_reason": "ACCOUNT_DETAILS_DAILY_QUOTA_EXCEEDED",
+      "live": {
+        "daily_drawn_inr": 3
+      }
+    },
+    {
+      "name": "a balance enquiry within its own quota is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "BALANCE_WITHIN_DAILY_QUOTA",
+      "operation": "BALANCE-ENQUIRY-E2E",
+      "live": {
+        "daily_drawn_inr": 4
+      }
+    },
+    {
+      "name": "a balance enquiry past its quota is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "DENY",
+      "want_reason": "BALANCE_DAILY_QUOTA_EXCEEDED",
+      "operation": "BALANCE-ENQUIRY-E2E",
+      "live": {
+        "daily_drawn_inr": 5
+      }
+    },
+    {
+      "name": "a mini statement is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "MINI_STATEMENT_PERMITTED",
+      "operation": "MINI-STATEMENT"
+    },
+    {
+      "name": "an operation the ruleset does not serve gives no decision",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_undefined": true,
+      "operation": "FUND-TRANSFER"
+    }
+  ]
+}
