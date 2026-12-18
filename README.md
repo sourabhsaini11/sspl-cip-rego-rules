@@ -118,6 +118,41 @@ ships in the bundle (never the tests), the commit, and an empty `review.evidence
 merge request: the repository cannot know who approved it. Provisional design, to be verified with the Landing
 Zone owners: `../sspl-cip-policy-decision-service/docs/policy-binding.md`.
 
+### Submitting for approval, and shipping only what is approved
+
+A ruleset version may ship only after the Policy Governance Service has approved it. Maker and checker are Landing Zone logins,
+as for every other approval there: the author's login submits (POLICY_AUTHOR), and only a different login approves
+(POLICY_APPROVER). The merge-request author in `mr.json` is a Git name kept as evidence; it is never matched against a login.
+After `make check`, `make conformance` and `make pairtest` are green:
+
+```bash
+# mr.json is written by the pipeline from the merged MR: {"mr_url", "author", "reviewers": [...], "approved_at"}
+go run ./cmd/rules-gen -proposals build/proposals -git-commit "$(git rev-parse HEAD)" -evidence mr.json
+# 1. The author, with a token for their own Landing Zone login:
+go run ./cmd/rules-submit -step submit -proposals build/proposals \
+    -lz https://<landing-zone>/bridge-control/v1 -token-file /path/to/author-token
+# 2. The pipeline (POLICY_PIPELINE), with its own token. conformance.json:
+#    {"check":"pass","conformance":"pass","pairtest":"pass","testpack_ref":"TESTPACK-..."}
+go run ./cmd/rules-submit -step conformance -proposals build/proposals -conformance conformance.json \
+    -lz https://<landing-zone>/bridge-control/v1 -token-file /path/to/pipeline-token
+```
+
+`rules-submit` prints one line per version (profile, version, proposal reference, status), and each step is safe to run again. The
+conformance step attaches evidence only to the version the author submitted with the same content digest, and stops if the author has
+not submitted yet. The Landing Zone refuses evidence from the submitting login. A token comes from a file only and is never printed;
+plain `http://` is refused except for localhost. Nothing here approves: that happens in the Landing Zone
+(`can_approve_policy_proposal`, held by `POLICY_APPROVER`).
+
+To assemble a bundle, save the Landing Zone's approved list (`GET /bridge-control/v1/policy/rulesets?status=APPROVED`) and pass it:
+
+```bash
+go run ./cmd/rules-gen ... -out /path/to/unsigned -approved approved.json
+```
+
+Assembly stops, writing nothing, if any ruleset in `manifest.template.json` is not approved there or has changed since approval
+(different content digest). The approval covers the two shipped files, the package, the entry point and the input contract; it does not yet cover `templates/*/rule.rego`, which also ship in the bundle. The conformance file is composed by the pipeline from the real gate results; `rules-submit` cannot tell
+whether its values are true, so the pipeline must write them from the exit codes of the three commands.
+
 `make check` also covers the templates and the template reasons in `contract/reasons.json`
 (`template_reasons`, registered per rule type).
 
@@ -206,8 +241,13 @@ Without `-policy-data` the legacy layout (bindings in the bundle manifest) is un
 
 ## Pair conformance (PDE architecture document component 11)
 
-`make pairtest` (part of `make promote-check`) runs `rules-pairtest` on `conformance/pairs/bridge_upi_v7.json`: the control rules judge each proposed configuration (the document's 20,000 is accepted, 60,000
-violates the FI class limit, another bank's configuration is refused), the runtime ruleset decides under the configuration they approve (a GUARDED posture still narrows it; no posture limit or a RESTRICTED posture
-is undefined), and the ruleset's and the control rules' mutation and N/N-1 checks are clean. Only a pass writes `build/testpack-upi-v7.json`, a `pde-testpack/v1` record with the id
-`TESTPACK-UPI-v7-<8 hex>-PASS` and the digests of what was tested; a failure writes nothing. `pds-release -testpack-file` (PDS repository) checks the record against the policy the bundle carries.
+`make pairtest` (part of `make promote-check`) runs `rules-pairtest -all` on every spec in `conformance/pairs/`, one per ruleset. For each, the control rules judge
+the proposed configurations (for UPI v7: the document's 20,000 is accepted, 60,000 violates the FI class limit, another bank's configuration is refused), the runtime
+ruleset decides under the configuration they approve (for UPI v7: a GUARDED posture still narrows it; no posture limit or a RESTRICTED posture is undefined), and the
+ruleset's and the control rules' mutation and N/N-1 checks are clean. Each pass writes `build/testpacks/<profile>_<version>.json`, a `pde-testpack/v1` record with the
+id `TESTPACK-<PROFILE>-<version>-<8 hex>-PASS` and the digests of what was tested; a failure writes nothing. The run also fails when the newest version of a profile
+in the bundle has no spec. A ruleset that reads no configured value declares `"configuration": {"none": true}` (the run checks the policy really reads no
+`input.values`). A runtime case may set `operation`, `live` (the daily counter), `now` and `completions`. The values in the specs are dummy examples, not
+SSPL-approved limits. `pds-release -testpack-file` (PDS repository, repeatable) checks each record against the policy the bundle carries; a hosted release needs one
+for every ruleset a published snapshot pins.
 Spec format and record: `../sspl-cip-policy-decision-service/docs/rules-contract.md`, section 4.4a.

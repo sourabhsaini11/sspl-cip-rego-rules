@@ -1,0 +1,106 @@
+{
+  "profile": "BRIDGE-BALANCE-ENQUIRY",
+  "version": "v1",
+  "operation": "BALANCE-ENQUIRY",
+  "description": "Pair conformance for BRIDGE-BALANCE-ENQUIRY v1: the daily enquiry quota. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "R-ACC-BAL-DAILY": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "R-ACC-BAL-DAILY": 20
+    },
+    "l2": {
+      "R-ACC-BAL-DAILY": 10
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 5
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 15
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 5
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "the first enquiry of the day is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "BALANCE_WITHIN_DAILY_QUOTA"
+    },
+    {
+      "name": "the fifth enquiry is still within the quota",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "BALANCE_WITHIN_DAILY_QUOTA",
+      "live": {
+        "daily_drawn_inr": 4
+      }
+    },
+    {
+      "name": "the sixth enquiry exceeds the approved quota of 5",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "DENY",
+      "want_reason": "BALANCE_DAILY_QUOTA_EXCEEDED",
+      "live": {
+        "daily_drawn_inr": 5
+      }
+    },
+    {
+      "name": "a missing counter gives no decision",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_undefined": true,
+      "live": {
+        "daily_drawn_inr": null
+      }
+    }
+  ]
+}

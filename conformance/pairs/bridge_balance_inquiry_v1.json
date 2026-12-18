@@ -1,0 +1,82 @@
+{
+  "profile": "BRIDGE-BALANCE-INQUIRY",
+  "version": "v1",
+  "operation": "BALANCE_INQUIRY",
+  "description": "Pair conformance for BRIDGE-BALANCE-INQUIRY v1: the bank chooses the required authentication factor from the platform's list. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "required_auth_factor": {
+          "override": "BANK_WITHIN_RANGE",
+          "type": "enum",
+          "enum": [
+            "PIN",
+            "OTP",
+            "BIOMETRIC"
+          ]
+        }
+      }
+    },
+    "l1": {
+      "required_auth_factor": "PIN"
+    },
+    "l2": {},
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "required_auth_factor": "OTP"
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a factor outside the platform's list is refused",
+        "bank": "KGB001",
+        "values": {
+          "required_auth_factor": "PASSWORD"
+        },
+        "want_valid": false
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "required_auth_factor": "OTP"
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "the bank's chosen factor is accepted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "auth_factor": "OTP"
+      },
+      "want_result": "PERMIT",
+      "want_reason": "AUTH_FACTOR_ACCEPTED"
+    },
+    {
+      "name": "the platform default is not accepted once the bank chose another",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "auth_factor": "PIN"
+      },
+      "want_result": "DENY",
+      "want_reason": "AUTH_FACTOR_NOT_ACCEPTED"
+    }
+  ]
+}

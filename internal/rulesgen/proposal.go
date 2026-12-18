@@ -25,8 +25,9 @@ var commitRe = regexp.MustCompile(`^[0-9a-f]{40}$`)
 
 // ProposalOptions names the inputs of one run.
 type ProposalOptions struct {
-	Root      string // the repository root
-	GitCommit string // the 40-hex commit the proposals describe
+	Root         string // the repository root
+	GitCommit    string // the 40-hex commit the proposals describe
+	EvidenceFile string // optional: the merge-request evidence the pipeline wrote; without it review.evidence stays null
 }
 
 // ProposalRuleset identifies the ruleset a proposal is for.
@@ -69,6 +70,12 @@ func Proposals(o ProposalOptions) ([]Proposal, error) {
 		}
 		return versionNumber(rs[i].Version) < versionNumber(rs[j].Version)
 	})
+	var evidence *ReviewEvidence
+	if o.EvidenceFile != "" {
+		if evidence, err = ReadReviewEvidence(o.EvidenceFile); err != nil {
+			return nil, err
+		}
+	}
 	out := make([]Proposal, 0, len(rs))
 	for _, r := range rs {
 		digest, err := rulesetDigest(o.Root, r)
@@ -79,15 +86,28 @@ func Proposals(o ProposalOptions) ([]Proposal, error) {
 			Format: proposalFormat,
 			Ruleset: ProposalRuleset{
 				Profile: r.Profile, Version: r.Version, Package: r.Package,
-				Entrypoint: strings.ReplaceAll(r.Package, ".", "/") + "/decision",
+				Entrypoint: entrypointOf(r),
 			},
 			InputContract: m.InputContract,
 			ContentDigest: digest,
 			GitCommit:     o.GitCommit,
-			Review:        ProposalReview{Required: true},
+			Review:        review(evidence),
 		})
 	}
 	return out, nil
+}
+
+// entrypointOf is the OPA data path of a ruleset's decision rule, derived from its package (docs/policy-binding.md B-5).
+func entrypointOf(r rulesetEntry) string {
+	return strings.ReplaceAll(r.Package, ".", "/") + "/decision"
+}
+
+// review keeps Evidence a true nil (JSON null) when there is none, so a missing file is never mistaken for evidence.
+func review(e *ReviewEvidence) ProposalReview {
+	if e == nil {
+		return ProposalReview{Required: true}
+	}
+	return ProposalReview{Required: true, Evidence: e}
 }
 
 // rulesetDigest is the sha256 over what goes into a bundle for the ruleset, never its tests: each
