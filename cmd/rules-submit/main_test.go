@@ -28,33 +28,47 @@ func files(t *testing.T) (proposals, conformance, tokenFile string) {
 func TestRunPrintsOneLinePerVersionAndNeverTheToken(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Equal(t, "Bearer tok-123", r.Header.Get("Authorization"), "the token file's trailing newline is trimmed")
-		if strings.HasSuffix(r.URL.Path, ":submit") {
+		switch {
+		case strings.HasSuffix(r.URL.Path, ":submit"):
 			w.WriteHeader(http.StatusCreated)
 			_, _ = w.Write([]byte(`{"proposal_ref":"RSP-A-1","status":"SUBMITTED"}`))
-			return
+		case r.Method == http.MethodGet:
+			_, _ = w.Write([]byte(`{"items":[{"proposal_ref":"RSP-A-1","profile":"BRIDGE-A","version":"v1","content_digest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"SUBMITTED"}]}`))
+		default:
+			_, _ = w.Write([]byte(`{"proposal_ref":"RSP-A-1","status":"VALIDATED"}`))
 		}
-		_, _ = w.Write([]byte(`{"proposal_ref":"RSP-A-1","status":"VALIDATED"}`))
 	}))
 	defer srv.Close()
 	p, c, tf := files(t)
-	var out, errb bytes.Buffer
+	lz := srv.URL + "/bridge-control/v1"
 
-	code := run([]string{"-proposals", p, "-conformance", c, "-lz", srv.URL + "/bridge-control/v1", "-token-file", tf}, &out, &errb)
+	for step, want := range map[string]string{"submit": "SUBMITTED", "conformance": "VALIDATED"} {
+		var out, errb bytes.Buffer
+		code := run([]string{"-step", step, "-proposals", p, "-conformance", c, "-lz", lz, "-token-file", tf}, &out, &errb)
 
-	require.Equal(t, 0, code, errb.String())
-	require.Equal(t, "BRIDGE-A\tv1\tRSP-A-1\tVALIDATED\n", out.String())
-	require.NotContains(t, out.String()+errb.String(), "tok-123")
+		require.Equal(t, 0, code, step+": "+errb.String())
+		require.Equal(t, "BRIDGE-A\tv1\tRSP-A-1\t"+want+"\n", out.String(), step)
+		require.NotContains(t, out.String()+errb.String(), "tok-123")
+	}
 }
 
 func TestRunWithoutRequiredFlagsFailsBeforeAnyRequest(t *testing.T) {
 	var out, errb bytes.Buffer
-	require.Equal(t, 2, run([]string{"-proposals", "x"}, &out, &errb))
+	require.Equal(t, 2, run([]string{"-step", "submit", "-proposals", "x"}, &out, &errb))
 	require.Contains(t, errb.String(), "-token-file")
+
+	errb.Reset()
+	require.Equal(t, 2, run([]string{"-step", "conformance", "-proposals", "x", "-lz", "https://lz.example", "-token-file", "t"}, &out, &errb))
+	require.Contains(t, errb.String(), "-conformance", "the pipeline step needs the evidence file")
+
+	errb.Reset()
+	require.Equal(t, 2, run([]string{"-proposals", "x"}, &out, &errb))
+	require.Contains(t, errb.String(), "-step")
 }
 
 func TestRunWithAnUnreadableTokenFileFails(t *testing.T) {
 	p, c, _ := files(t)
 	var out, errb bytes.Buffer
-	code := run([]string{"-proposals", p, "-conformance", c, "-lz", "https://lz.example/bridge-control/v1", "-token-file", filepath.Join(t.TempDir(), "none")}, &out, &errb)
+	code := run([]string{"-step", "conformance", "-proposals", p, "-conformance", c, "-lz", "https://lz.example/bridge-control/v1", "-token-file", filepath.Join(t.TempDir(), "none")}, &out, &errb)
 	require.Equal(t, 1, code)
 }

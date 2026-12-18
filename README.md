@@ -119,20 +119,28 @@ Zone owners: `../sspl-cip-policy-decision-service/docs/policy-binding.md`.
 
 ### Submitting for approval, and shipping only what is approved
 
-A ruleset version may ship only after the Policy Governance Service has approved it, and a different person than the
-merge-request author must approve it. The pipeline's part, after `make check`, `make conformance` and `make pairtest` are green:
+A ruleset version may ship only after the Policy Governance Service has approved it. Maker and checker are Landing Zone logins,
+as for every other approval there: the author's login submits (POLICY_AUTHOR), and only a different login approves
+(POLICY_APPROVER). The merge-request author in `mr.json` is a Git name kept as evidence; it is never matched against a login.
+After `make check`, `make conformance` and `make pairtest` are green:
 
 ```bash
 # mr.json is written by the pipeline from the merged MR: {"mr_url", "author", "reviewers": [...], "approved_at"}
 go run ./cmd/rules-gen -proposals build/proposals -git-commit "$(git rev-parse HEAD)" -evidence mr.json
-# conformance.json: {"check":"pass","conformance":"pass","pairtest":"pass","testpack_ref":"TESTPACK-..."}
-go run ./cmd/rules-submit -proposals build/proposals -conformance conformance.json \
+# 1. The author, with a token for their own Landing Zone login:
+go run ./cmd/rules-submit -step submit -proposals build/proposals \
+    -lz https://<landing-zone>/bridge-control/v1 -token-file /path/to/author-token
+# 2. The pipeline (POLICY_PIPELINE), with its own token. conformance.json:
+#    {"check":"pass","conformance":"pass","pairtest":"pass","testpack_ref":"TESTPACK-..."}
+go run ./cmd/rules-submit -step conformance -proposals build/proposals -conformance conformance.json \
     -lz https://<landing-zone>/bridge-control/v1 -token-file /path/to/pipeline-token
 ```
 
-`rules-submit` prints one line per version (profile, version, proposal reference, status) and is safe to run again. The token comes
-from a file only and is never printed; plain `http://` is refused except for localhost. It only submits: approval happens in the
-Landing Zone (`can_approve_policy_proposal`, held by `POLICY_APPROVER`).
+`rules-submit` prints one line per version (profile, version, proposal reference, status), and each step is safe to run again. The
+conformance step attaches evidence only to the version the author submitted with the same content digest, and stops if the author has
+not submitted yet. The Landing Zone refuses evidence from the submitting login. A token comes from a file only and is never printed;
+plain `http://` is refused except for localhost. Nothing here approves: that happens in the Landing Zone
+(`can_approve_policy_proposal`, held by `POLICY_APPROVER`).
 
 To assemble a bundle, save the Landing Zone's approved list (`GET /bridge-control/v1/policy/rulesets?status=APPROVED`) and pass it:
 

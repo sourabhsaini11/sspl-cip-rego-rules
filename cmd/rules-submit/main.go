@@ -1,12 +1,13 @@
 // Command rules-submit sends the policy proposals `rules-gen -proposals ... -evidence ...` wrote to
-// the Landing Zone's Policy Governance Service, with the conformance evidence for them. It submits
-// only; a different person approves in the Landing Zone.
+// the Landing Zone's Policy Governance Service, in two steps under two different logins:
 //
-//	rules-submit -proposals DIR -conformance FILE -lz https://HOST/bridge-control/v1 -token-file PATH
+//	rules-submit -step submit      -proposals DIR -lz https://HOST/bridge-control/v1 -token-file AUTHOR_TOKEN
+//	rules-submit -step conformance -proposals DIR -conformance FILE -lz https://HOST/bridge-control/v1 -token-file PIPELINE_TOKEN
 //
-// The token is the pipeline workload identity's bearer token. It is read from a file, never from a
-// flag or the environment, and is never printed. One line per ruleset version is written to stdout:
-// profile, version, proposal reference, status.
+// The author's login is the maker; a different login approves in the Landing Zone. The pipeline only
+// attaches test evidence. A token is read from a file, never from a flag or the environment, and is
+// never printed. One line per ruleset version is written to stdout: profile, version, proposal
+// reference, status.
 package main
 
 import (
@@ -26,17 +27,25 @@ func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("rules-submit", flag.ContinueOnError)
 	fs.SetOutput(stderr)
+	step := fs.String("step", "", "submit (the author's login) or conformance (the pipeline's login)")
 	proposals := fs.String("proposals", "", "directory written by rules-gen -proposals")
-	conformance := fs.String("conformance", "", "conformance evidence file (JSON: check, conformance, pairtest, testpack_ref)")
+	conformance := fs.String("conformance", "", "conformance evidence file (JSON: check, conformance, pairtest, testpack_ref); -step conformance only")
 	lz := fs.String("lz", "", "Landing Zone API base URL")
-	tokenFile := fs.String("token-file", "", "file holding the pipeline's bearer token")
+	tokenFile := fs.String("token-file", "", "file holding the bearer token of the login running this step")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	required := []struct{ name, value string }{{"-proposals", *proposals}, {"-lz", *lz}, {"-token-file", *tokenFile}}
+	switch *step {
+	case "submit":
+	case "conformance":
+		required = append(required, struct{ name, value string }{"-conformance", *conformance})
+	default:
+		fmt.Fprintln(stderr, "rules-submit: -step must be submit or conformance")
+		return 2
+	}
 	var missing []string
-	for _, f := range []struct{ name, value string }{
-		{"-proposals", *proposals}, {"-conformance", *conformance}, {"-lz", *lz}, {"-token-file", *tokenFile},
-	} {
+	for _, f := range required {
 		if f.value == "" {
 			missing = append(missing, f.name)
 		}
@@ -50,9 +59,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "rules-submit: %v\n", err)
 		return 1
 	}
-	res, err := rulesubmit.Submit(context.Background(), rulesubmit.Options{
+	opts := rulesubmit.Options{
 		LZURL: *lz, Token: strings.TrimSpace(string(token)), ProposalsDir: *proposals, ConformanceFile: *conformance,
-	})
+	}
+	stepFn := rulesubmit.Submit
+	if *step == "conformance" {
+		stepFn = rulesubmit.AttachConformance
+	}
+	res, err := stepFn(context.Background(), opts)
 	for _, r := range res {
 		fmt.Fprintf(stdout, "%s\t%s\t%s\t%s\n", r.Profile, r.Version, r.ProposalRef, r.Status)
 	}

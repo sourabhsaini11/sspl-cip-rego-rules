@@ -34,7 +34,11 @@ type fakeLZ struct {
 	submitCode        func(profile string) (int, string) // status code and proposal status for a submit
 	conformance       int
 	conformanceStatus string // the proposal status returned after conformance; default VALIDATED
+	listed            []listed
 }
+
+// listed is one proposal the fake Landing Zone holds for GET /policy/rulesets.
+type listed struct{ Ref, Profile, Version, Digest, Status string }
 
 func (f *fakeLZ) handler(w http.ResponseWriter, r *http.Request) {
 	buf, _ := io.ReadAll(r.Body)
@@ -43,6 +47,12 @@ func (f *fakeLZ) handler(w http.ResponseWriter, r *http.Request) {
 	f.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	switch {
+	case r.Method == http.MethodGet && r.URL.Path == base:
+		items := make([]map[string]string, 0, len(f.listed))
+		for _, l := range f.listed {
+			items = append(items, map[string]string{"proposal_ref": l.Ref, "profile": l.Profile, "version": l.Version, "content_digest": l.Digest, "status": l.Status})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
 	case r.URL.Path == base+":submit":
 		var p struct {
 			Ruleset struct{ Profile, Version string } `json:"ruleset"`
@@ -107,38 +117,26 @@ func setup(t *testing.T, proposals map[string]string, conformance string) (rules
 	return rulesubmit.Options{LZURL: srv.URL + "/bridge-control/v1", Token: token, ProposalsDir: dir, ConformanceFile: cf}, lz
 }
 
-func TestSubmitPostsProposalThenConformanceWithTheToken(t *testing.T) {
+func submitted(profile, version string) listed {
+	return listed{Ref: "RSP-" + profile + "-" + strings.ToUpper(version), Profile: profile, Version: version, Digest: digest, Status: "SUBMITTED"}
+}
+
+// The author's step submits only: no conformance call, and the token is the author's.
+func TestSubmitSendsOnlyTheProposalsUnderTheAuthorsToken(t *testing.T) {
 	opts, lz := setup(t, map[string]string{
 		"A-v1": proposalJSON("BRIDGE-A", "v1", evidence),
 		"B-v2": proposalJSON("BRIDGE-B", "v2", evidence),
 	}, passing)
+	opts.ConformanceFile = "" // not needed for this step
 
 	res, err := rulesubmit.Submit(context.Background(), opts)
 
 	require.NoError(t, err)
-	require.Equal(t, []string{
-		base + ":submit", base + "/RSP-BRIDGE-A-V1:conformance",
-		base + ":submit", base + "/RSP-BRIDGE-B-V2:conformance",
-	}, lz.paths())
-	require.Len(t, res, 2)
-	require.Equal(t, rulesubmit.Result{Profile: "BRIDGE-A", Version: "v1", ProposalRef: "RSP-BRIDGE-A-V1", Status: "VALIDATED"}, res[0])
+	require.Equal(t, []string{base + ":submit", base + ":submit"}, lz.paths())
+	require.Equal(t, rulesubmit.Result{Profile: "BRIDGE-A", Version: "v1", ProposalRef: "RSP-BRIDGE-A-V1", Status: "SUBMITTED"}, res[0])
 	for _, c := range lz.calls {
 		require.Equal(t, "Bearer "+token, c.auth)
-		if strings.HasSuffix(c.path, ":conformance") {
-			require.JSONEq(t, passing, c.body)
-		}
 	}
-}
-
-func TestARetryOfAnAlreadyValidatedProposalSendsNoSecondConformance(t *testing.T) {
-	opts, lz := setup(t, map[string]string{"A-v1": proposalJSON("BRIDGE-A", "v1", evidence)}, passing)
-	lz.submitCode = func(string) (int, string) { return http.StatusOK, "VALIDATED" }
-
-	res, err := rulesubmit.Submit(context.Background(), opts)
-
-	require.NoError(t, err)
-	require.Equal(t, []string{base + ":submit"}, lz.paths())
-	require.Equal(t, "VALIDATED", res[0].Status)
 }
 
 func TestADigestConflictStopsAtThatVersionAndNamesIt(t *testing.T) {
@@ -160,6 +158,66 @@ func TestADigestConflictStopsAtThatVersionAndNamesIt(t *testing.T) {
 	require.Equal(t, []string{base + ":submit"}, lz.paths(), "nothing after the conflict is sent")
 }
 
+// The pipeline's step finds each version its author submitted and attaches the evidence to it.
+func TestAttachConformanceFindsTheSubmittedVersionsAndAttaches(t *testing.T) {
+	opts, lz := setup(t, map[string]string{
+		"A-v1": proposalJSON("BRIDGE-A", "v1", evidence),
+		"B-v2": proposalJSON("BRIDGE-B", "v2", evidence),
+	}, passing)
+	lz.listed = []listed{submitted("BRIDGE-A", "v1"), submitted("BRIDGE-B", "v2"),
+		{Ref: "RSP-OLD", Profile: "BRIDGE-A", Version: "v1", Digest: "sha256:old", Status: "REJECTED"}}
+
+	res, err := rulesubmit.AttachConformance(context.Background(), opts)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{base, base + "/RSP-BRIDGE-A-V1:conformance", base + "/RSP-BRIDGE-B-V2:conformance"}, lz.paths())
+	require.Equal(t, rulesubmit.Result{Profile: "BRIDGE-A", Version: "v1", ProposalRef: "RSP-BRIDGE-A-V1", Status: "VALIDATED"}, res[0])
+	for _, c := range lz.calls {
+		require.Equal(t, "Bearer "+token, c.auth)
+		if strings.HasSuffix(c.path, ":conformance") {
+			require.JSONEq(t, passing, c.body)
+		}
+	}
+	for _, p := range lz.paths() {
+		require.NotEqual(t, base+":submit", p, "the pipeline never submits")
+	}
+}
+
+func TestARetryOfAnAlreadyValidatedVersionSendsNoSecondConformance(t *testing.T) {
+	opts, lz := setup(t, map[string]string{"A-v1": proposalJSON("BRIDGE-A", "v1", evidence)}, passing)
+	v := submitted("BRIDGE-A", "v1")
+	v.Status = "VALIDATED"
+	lz.listed = []listed{v}
+
+	res, err := rulesubmit.AttachConformance(context.Background(), opts)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{base}, lz.paths())
+	require.Equal(t, "VALIDATED", res[0].Status)
+}
+
+func TestAttachConformanceStopsWhenTheAuthorHasNotSubmitted(t *testing.T) {
+	opts, lz := setup(t, map[string]string{"A-v1": proposalJSON("BRIDGE-A", "v1", evidence)}, passing)
+
+	_, err := rulesubmit.AttachConformance(context.Background(), opts)
+
+	require.ErrorIs(t, err, rulesubmit.ErrNotSubmitted)
+	require.ErrorContains(t, err, "BRIDGE-A v1")
+	require.Equal(t, []string{base}, lz.paths())
+}
+
+func TestAttachConformanceRefusesAVersionWhoseContentDiffers(t *testing.T) {
+	opts, lz := setup(t, map[string]string{"A-v1": proposalJSON("BRIDGE-A", "v1", evidence)}, passing)
+	v := submitted("BRIDGE-A", "v1")
+	v.Digest = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+	lz.listed = []listed{v}
+
+	_, err := rulesubmit.AttachConformance(context.Background(), opts)
+
+	require.ErrorContains(t, err, "differs")
+	require.Equal(t, []string{base}, lz.paths(), "no evidence is attached to other content")
+}
+
 func TestNothingIsSentWhenTheInputsAreWrong(t *testing.T) {
 	cases := map[string]func(*rulesubmit.Options, map[string]string){
 		"proposal without evidence": func(o *rulesubmit.Options, p map[string]string) { p["A-v1"] = proposalJSON("BRIDGE-A", "v1", "null") },
@@ -175,6 +233,7 @@ func TestNothingIsSentWhenTheInputsAreWrong(t *testing.T) {
 	for name, mutate := range cases {
 		props := map[string]string{"A-v1": proposalJSON("BRIDGE-A", "v1", evidence)}
 		opts, lz := setup(t, props, passing)
+		lz.listed = []listed{submitted("BRIDGE-A", "v1")}
 		mutate(&opts, props)
 		// setup wrote the files already; rewrite the proposals folder from the mutated map.
 		require.NoError(t, os.RemoveAll(opts.ProposalsDir))
@@ -183,19 +242,28 @@ func TestNothingIsSentWhenTheInputsAreWrong(t *testing.T) {
 			require.NoError(t, os.WriteFile(filepath.Join(opts.ProposalsDir, n+".proposal.json"), []byte(b), 0o600))
 		}
 
-		_, err := rulesubmit.Submit(context.Background(), opts)
+		steps := map[string]func(context.Context, rulesubmit.Options) ([]rulesubmit.Result, error){
+			"submit": rulesubmit.Submit, "conformance": rulesubmit.AttachConformance,
+		}
+		for stepName, step := range steps {
+			if name == "incomplete conformance" && stepName == "submit" {
+				continue // the author's step does not read the conformance file
+			}
+			_, err := step(context.Background(), opts)
 
-		require.Error(t, err, name)
-		require.NotContains(t, err.Error(), token, name+": the token never appears in an error")
-		require.Empty(t, lz.paths(), name)
+			require.Error(t, err, name+" / "+stepName)
+			require.NotContains(t, err.Error(), token, name+": the token never appears in an error")
+			require.Empty(t, lz.paths(), name+" / "+stepName)
+		}
 	}
 }
 
 func TestAServerRefusalIsReportedWithItsCode(t *testing.T) {
 	opts, lz := setup(t, map[string]string{"A-v1": proposalJSON("BRIDGE-A", "v1", evidence)}, passing)
+	lz.listed = []listed{submitted("BRIDGE-A", "v1")}
 	lz.conformance = http.StatusUnprocessableEntity
 
-	_, err := rulesubmit.Submit(context.Background(), opts)
+	_, err := rulesubmit.AttachConformance(context.Background(), opts)
 
 	require.ErrorContains(t, err, "POL-VALIDATION-FAILED")
 	require.ErrorContains(t, err, "BRIDGE-A v1")
@@ -206,9 +274,10 @@ func TestAFailedConformanceResultStopsThePipeline(t *testing.T) {
 		"A-v1": proposalJSON("BRIDGE-A", "v1", evidence),
 		"B-v2": proposalJSON("BRIDGE-B", "v2", evidence),
 	}, passing)
+	lz.listed = []listed{submitted("BRIDGE-A", "v1"), submitted("BRIDGE-B", "v2")}
 	lz.conformanceStatus = "SUBMITTED" // the Landing Zone kept it SUBMITTED because a check did not pass
 
-	res, err := rulesubmit.Submit(context.Background(), opts)
+	res, err := rulesubmit.AttachConformance(context.Background(), opts)
 
 	require.ErrorIs(t, err, rulesubmit.ErrNotValidated)
 	require.ErrorContains(t, err, "BRIDGE-A v1")
