@@ -1,0 +1,154 @@
+{
+  "profile": "BRIDGE-BRANCH-BANKING",
+  "version": "v2",
+  "operation": "CASH_WITHDRAWAL",
+  "description": "Pair conformance for BRIDGE-BRANCH-BANKING v2: the branch delegation limit and dual control. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "branch_delegation_limit_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "branch_delegation_limit_inr": 200000
+    },
+    "l2": {
+      "branch_delegation_limit_inr": 100000
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "branch_delegation_limit_inr": 50000
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "branch_delegation_limit_inr": 150000
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "branch_delegation_limit_inr": 50000
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "a withdrawal within the approved delegation is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "teller_role_valid": true,
+        "teller_id": "T-1",
+        "amount_inr": 40000
+      },
+      "want_result": "PERMIT",
+      "want_reason": "WITHIN_DELEGATION"
+    },
+    {
+      "name": "above the delegation needs dual control",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "teller_role_valid": true,
+        "teller_id": "T-1",
+        "amount_inr": 60000
+      },
+      "want_result": "REFER",
+      "want_reason": "BRANCH_LIMIT_01"
+    },
+    {
+      "name": "dual control by another officer is accepted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "teller_role_valid": true,
+        "teller_id": "T-1",
+        "amount_inr": 60000
+      },
+      "want_result": "PERMIT",
+      "want_reason": "DUAL_CONTROL_SATISFIED",
+      "completions": [
+        {
+          "obligation_ref": "REQUIRE_DUAL_CONTROL",
+          "completed_by": "T-2"
+        }
+      ]
+    },
+    {
+      "name": "the teller cannot approve their own withdrawal",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "teller_role_valid": true,
+        "teller_id": "T-1",
+        "amount_inr": 60000
+      },
+      "want_result": "DENY",
+      "want_reason": "SEGREGATION_OF_DUTIES",
+      "completions": [
+        {
+          "obligation_ref": "REQUIRE_DUAL_CONTROL",
+          "completed_by": "T-1"
+        }
+      ]
+    },
+    {
+      "name": "a teller without the role is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "teller_role_valid": false,
+        "teller_id": "T-1",
+        "amount_inr": 1000
+      },
+      "want_result": "DENY",
+      "want_reason": "ROLE_NOT_AUTHORISED"
+    },
+    {
+      "name": "a zero amount is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "teller_role_valid": true,
+        "teller_id": "T-1",
+        "amount_inr": 0
+      },
+      "want_result": "DENY",
+      "want_reason": "INVALID_AMOUNT"
+    }
+  ]
+}

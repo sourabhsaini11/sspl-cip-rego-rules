@@ -45,6 +45,9 @@ type ConfigSpec struct {
 	L1     map[string]any `json:"l1"`
 	L2     map[string]any `json:"l2"`
 	Cases  []ConfigCase   `json:"cases"`
+	// None declares a ruleset that reads no configured value (input.values): there is nothing for the control rules to judge, and the
+	// runtime cases run under no values (values_from ""). The run checks the declaration against the policy text.
+	None bool `json:"none,omitempty"`
 }
 
 // ConfigCase is one proposed bank configuration and what the control rules must answer.
@@ -68,6 +71,12 @@ type RuntimeCase struct {
 	WantResult    string         `json:"want_result,omitempty"`
 	WantReason    string         `json:"want_reason,omitempty"`
 	WantUndefined bool           `json:"want_undefined,omitempty"` // the rules must give no decision (the PDS records RULE_UNDEFINED)
+	// Operation overrides the spec's operation for a ruleset that serves several. Live overrides the daily counter (default
+	// {"daily_drawn_inr": 0, "found": true}). Now overrides the decision time. Completions are the obligations already completed.
+	Operation   string         `json:"operation,omitempty"`
+	Live        map[string]any `json:"live,omitempty"`
+	Now         string         `json:"now,omitempty"`
+	Completions []any          `json:"completions,omitempty"`
 }
 
 // Record is the TESTPACK- record (format pde-testpack/v1).
@@ -176,12 +185,22 @@ func Run(ctx context.Context, root, specPath string, now time.Time) (Result, err
 	var failures []string
 	fail := func(format string, args ...any) { failures = append(failures, fmt.Sprintf(format, args...)) }
 
-	if len(spec.Configuration.Cases) == 0 || len(spec.Runtime) == 0 {
+	switch {
+	case spec.Configuration.None && (len(spec.Configuration.Cases) > 0 || len(spec.Configuration.L1) > 0 || len(spec.Configuration.L2) > 0):
+		fail("a ruleset declared to read no configuration cannot also carry configuration cases or levels")
+	case spec.Configuration.None && readsValues(rtPolicy):
+		fail("the spec declares no configuration, but the policy reads input.values: it needs configuration cases")
+	case spec.Configuration.None && len(spec.Runtime) == 0:
+		fail("a pair needs runtime cases: a testpack that tested none proves nothing")
+	case !spec.Configuration.None && (len(spec.Configuration.Cases) == 0 || len(spec.Runtime) == 0):
 		fail("a pair needs configuration cases and runtime cases: a testpack that tested none proves nothing")
 	}
 
 	// The configuration half: what the control rules say about each proposal, and the effective values of the valid ones.
 	effective := map[string]map[string]any{}
+	if spec.Configuration.None {
+		effective[""] = map[string]any{}
+	}
 	for _, c := range spec.Configuration.Cases {
 		out, err := eval(ctx, ctlDir, ctlPolicy, ctl.Package, configInput(spec, c, now))
 		if err != nil {
@@ -345,13 +364,27 @@ func runtimeInput(spec Spec, c RuntimeCase, values map[string]any) map[string]an
 	for k, v := range c.Posture {
 		posture[k] = v
 	}
+	op, now, completions := spec.Operation, "2026-10-15T14:30:00+05:30", []any{}
+	if c.Operation != "" {
+		op = c.Operation
+	}
+	if c.Now != "" {
+		now = c.Now
+	}
+	if c.Completions != nil {
+		completions = c.Completions
+	}
+	live := map[string]any{"daily_drawn_inr": 0, "found": true}
+	for k, v := range c.Live {
+		live[k] = v
+	}
 	return map[string]any{
 		"ctx": map[string]any{
-			"bank_id": "KGB001", "profile": spec.Profile, "operation": spec.Operation, "now": "2026-10-15T14:30:00+05:30", "tz": "Asia/Kolkata",
-			"completions": []any{},
+			"bank_id": "KGB001", "profile": spec.Profile, "operation": op, "now": now, "tz": "Asia/Kolkata",
+			"completions": completions,
 		},
 		"facts": c.Facts, "values": merged, "posture": posture,
-		"live": map[string]any{"daily_drawn_inr": 0, "found": true}, "customer": "cust-pairtest", "contract": "v1",
+		"live": live, "customer": "cust-pairtest", "contract": "v1",
 	}
 }
 
@@ -465,4 +498,82 @@ func readJSON(path string, v any) error {
 		return fmt.Errorf("pairtest: %w", err)
 	}
 	return json.Unmarshal(raw, v)
+}
+
+// Spec files live here, one per ruleset: <profile dir>_<version>.json.
+const PairsDir = "conformance/pairs"
+
+// MissingSpecs lists, as "PROFILE vN", the newest version of every profile in the bundle that has no pair spec. A ruleset a bank pins
+// cannot be released without a testpack (pds-release), so the newest version of each profile must be testable.
+func MissingSpecs(root string) ([]string, error) {
+	var m struct {
+		Rulesets []runtimeEntry `json:"rulesets"`
+	}
+	if err := readJSON(filepath.Join(root, "rulesets", "manifest.template.json"), &m); err != nil {
+		return nil, err
+	}
+	newest := map[string]runtimeEntry{}
+	for _, e := range m.Rulesets {
+		if cur, ok := newest[e.Profile]; !ok || versionNumber(e.Version) > versionNumber(cur.Version) {
+			newest[e.Profile] = e
+		}
+	}
+	covered := map[string]bool{}
+	specs, err := SpecFiles(root)
+	if err != nil {
+		return nil, err
+	}
+	for _, path := range specs {
+		var s struct{ Profile, Version string }
+		if err := readJSON(path, &s); err != nil {
+			return nil, err
+		}
+		covered[s.Profile+" "+s.Version] = true
+	}
+	var missing []string
+	for p, e := range newest {
+		if !covered[p+" "+e.Version] {
+			missing = append(missing, p+" "+e.Version)
+		}
+	}
+	sort.Strings(missing)
+	return missing, nil
+}
+
+// SpecFiles lists the pair specs under root, sorted.
+func SpecFiles(root string) ([]string, error) {
+	paths, err := filepath.Glob(filepath.Join(root, PairsDir, "*.json"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(paths)
+	return paths, nil
+}
+
+// versionNumber reads "v12" as 12; anything else is 0.
+func versionNumber(v string) int {
+	n := 0
+	if !strings.HasPrefix(v, "v") || len(v) < 2 {
+		return 0
+	}
+	for _, r := range v[1:] {
+		if r < '0' || r > '9' {
+			return 0
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n
+}
+
+// readsValues reports whether the policy's code (comments aside) mentions input.values.
+func readsValues(policy []byte) bool {
+	for _, line := range bytes.Split(policy, []byte("\n")) {
+		if i := bytes.IndexByte(line, '#'); i >= 0 {
+			line = line[:i]
+		}
+		if bytes.Contains(line, []byte("input.values")) {
+			return true
+		}
+	}
+	return false
 }

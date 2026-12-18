@@ -1,0 +1,99 @@
+{
+  "profile": "BRIDGE-KCC",
+  "version": "v1",
+  "operation": "KCC_ASSESS",
+  "description": "Pair conformance for BRIDGE-KCC v1: the land area tolerance between the land document and the cultivation record. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "kcc_area_tolerance_milli_acres": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "kcc_area_tolerance_milli_acres": 500
+    },
+    "l2": {
+      "kcc_area_tolerance_milli_acres": 200
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "kcc_area_tolerance_milli_acres": 100
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "kcc_area_tolerance_milli_acres": 300
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "kcc_area_tolerance_milli_acres": 100
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "areas within the approved tolerance are consistent",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "source_ref": "SRC-1",
+        "land_document_area_milli_acres": 2000,
+        "cultivation_area_milli_acres": 1950
+      },
+      "want_result": "PERMIT",
+      "want_reason": "EVIDENCE_CONSISTENT"
+    },
+    {
+      "name": "areas beyond the approved tolerance are referred",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "source_ref": "SRC-1",
+        "land_document_area_milli_acres": 2000,
+        "cultivation_area_milli_acres": 1850
+      },
+      "want_result": "REFER",
+      "want_reason": "LAND_EVIDENCE_MISMATCH"
+    },
+    {
+      "name": "no source reference needs evidence",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "land_document_area_milli_acres": 2000,
+        "cultivation_area_milli_acres": 2000
+      },
+      "want_result": "NEED_EVIDENCE",
+      "want_reason": "SOURCE_REF_REQUIRED"
+    }
+  ]
+}

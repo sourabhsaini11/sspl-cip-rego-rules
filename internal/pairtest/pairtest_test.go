@@ -210,3 +210,40 @@ func TestAFailedRecordWriteSaysWhichStepFailedAndLeavesNoTempFile(t *testing.T) 
 	err = pairtest.WriteRecord(filepath.Join(file, "sub", "testpack.json"), pass)
 	require.ErrorContains(t, err, "create the record directory")
 }
+
+func TestTheNewestVersionOfEveryProfileHasASpec(t *testing.T) {
+	missing, err := pairtest.MissingSpecs(repoRoot)
+	require.NoError(t, err)
+	require.Empty(t, missing)
+}
+
+func TestASpecThatDeclaresNoConfigurationForAPolicyThatReadsValuesFails(t *testing.T) {
+	spec := editSpec(t, func(m map[string]any) {
+		m["configuration"] = map[string]any{"none": true}
+		for _, c := range m["runtime"].([]any) {
+			c.(map[string]any)["values_from"] = ""
+		}
+	})
+	res := run(t, spec)
+	require.False(t, res.Passed)
+	require.Contains(t, res.Failures[0], "reads input.values")
+}
+
+func TestARuntimeCaseCanSetTheCounterTheOperationAndTheTime(t *testing.T) {
+	path := filepath.Join(repoRoot, "conformance/pairs/bridge_balance_enquiry_e2e_v2.json")
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+	var m map[string]any
+	require.NoError(t, json.Unmarshal(raw, &m))
+	// the night-window case expects a DENY at 15:10; at 12:00 the same counter is permitted, so the time must have reached the rules
+	m["runtime"].([]any)[1].(map[string]any)["now"] = "2026-10-15T12:00:00+05:30"
+	b, err := json.Marshal(m)
+	require.NoError(t, err)
+	p := filepath.Join(t.TempDir(), "spec.json")
+	require.NoError(t, os.WriteFile(p, b, 0o600))
+
+	res := run(t, p)
+
+	require.False(t, res.Passed)
+	require.Contains(t, res.Failures[0], "PERMIT BALANCE_WITHIN_DAILY_QUOTA, the spec expects DENY NIGHT_CAP_EXCEEDED")
+}

@@ -240,8 +240,13 @@ Without `-policy-data` the legacy layout (bindings in the bundle manifest) is un
 
 ## Pair conformance (PDE architecture document component 11)
 
-`make pairtest` (part of `make promote-check`) runs `rules-pairtest` on `conformance/pairs/bridge_upi_v7.json`: the control rules judge each proposed configuration (the document's 20,000 is accepted, 60,000
-violates the FI class limit, another bank's configuration is refused), the runtime ruleset decides under the configuration they approve (a GUARDED posture still narrows it; no posture limit or a RESTRICTED posture
-is undefined), and the ruleset's and the control rules' mutation and N/N-1 checks are clean. Only a pass writes `build/testpack-upi-v7.json`, a `pde-testpack/v1` record with the id
-`TESTPACK-UPI-v7-<8 hex>-PASS` and the digests of what was tested; a failure writes nothing. `pds-release -testpack-file` (PDS repository) checks the record against the policy the bundle carries.
+`make pairtest` (part of `make promote-check`) runs `rules-pairtest -all` on every spec in `conformance/pairs/`, one per ruleset. For each, the control rules judge
+the proposed configurations (for UPI v7: the document's 20,000 is accepted, 60,000 violates the FI class limit, another bank's configuration is refused), the runtime
+ruleset decides under the configuration they approve (for UPI v7: a GUARDED posture still narrows it; no posture limit or a RESTRICTED posture is undefined), and the
+ruleset's and the control rules' mutation and N/N-1 checks are clean. Each pass writes `build/testpacks/<profile>_<version>.json`, a `pde-testpack/v1` record with the
+id `TESTPACK-<PROFILE>-<version>-<8 hex>-PASS` and the digests of what was tested; a failure writes nothing. The run also fails when the newest version of a profile
+in the bundle has no spec. A ruleset that reads no configured value declares `"configuration": {"none": true}` (the run checks the policy really reads no
+`input.values`). A runtime case may set `operation`, `live` (the daily counter), `now` and `completions`. The values in the specs are dummy examples, not
+SSPL-approved limits. `pds-release -testpack-file` (PDS repository, repeatable) checks each record against the policy the bundle carries; a hosted release needs one
+for every ruleset a published snapshot pins.
 Spec format and record: `../sspl-cip-policy-decision-service/docs/rules-contract.md`, section 4.4a.

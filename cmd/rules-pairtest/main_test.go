@@ -56,3 +56,37 @@ func TestMissingFlagsAreUsageErrors(t *testing.T) {
 	code, _, _ = exec(t, "-spec", "x")
 	require.Equal(t, 2, code)
 }
+
+// The full run is the check that every checked-in pair passes.
+func TestAllWritesOneRecordPerPair(t *testing.T) {
+	dir := t.TempDir()
+
+	code, stdout, stderr := exec(t, "-root", "../..", "-all", "-out-dir", dir)
+
+	require.Equal(t, 0, code, stderr)
+	require.Contains(t, stdout, "TESTPACK-AEPS-v3-")
+	require.FileExists(t, filepath.Join(dir, "bridge_upi_v7.json"))
+	require.FileExists(t, filepath.Join(dir, "bridge_mobile_banking_v1.json"))
+}
+
+func TestAllFailsWhenTheNewestRulesetHasNoSpec(t *testing.T) {
+	root := t.TempDir()
+	require.NoError(t, os.CopyFS(root, os.DirFS("../..")))
+	specs, err := filepath.Glob(filepath.Join(root, "conformance/pairs/*.json"))
+	require.NoError(t, err)
+	for _, s := range specs {
+		if filepath.Base(s) != "bridge_balance_inquiry_v1.json" { // keep one pair so the run is short
+			require.NoError(t, os.Remove(s))
+		}
+	}
+
+	code, _, stderr := exec(t, "-root", root, "-all", "-out-dir", t.TempDir())
+
+	require.Equal(t, 1, code)
+	require.Contains(t, stderr, "MISSING: BRIDGE-KCC v1")
+}
+
+func TestAllRefusesASingleSpecFlag(t *testing.T) {
+	code, _, _ := exec(t, "-all", "-out-dir", t.TempDir(), "-spec", "x")
+	require.Equal(t, 2, code)
+}

@@ -1,0 +1,143 @@
+{
+  "profile": "BRIDGE-INTERNET-BANKING",
+  "version": "v1",
+  "operation": "TRANSFER_TO_BENEFICIARY",
+  "description": "Pair conformance for BRIDGE-INTERNET-BANKING v1: the beneficiary cooling period (a longer period is narrower). Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "cooling_period_minutes": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int",
+          "narrows": "up"
+        }
+      }
+    },
+    "l1": {
+      "cooling_period_minutes": 30
+    },
+    "l2": {
+      "cooling_period_minutes": 60
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "cooling_period_minutes": 240
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "cooling_period_minutes": 45
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "cooling_period_minutes": 240
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "a transfer after the approved 240-minute cooling period is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "beneficiary_age_minutes": 300,
+        "beneficiary_unchanged": true,
+        "mfa_valid": true
+      },
+      "want_result": "PERMIT",
+      "want_reason": "TRANSFER_PERMITTED"
+    },
+    {
+      "name": "a transfer within the approved cooling period is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "beneficiary_age_minutes": 100,
+        "beneficiary_unchanged": true,
+        "mfa_valid": true
+      },
+      "want_result": "DENY",
+      "want_reason": "WAIT_COOLING_PERIOD"
+    },
+    {
+      "name": "a changed beneficiary is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "beneficiary_age_minutes": 300,
+        "beneficiary_unchanged": false,
+        "mfa_valid": true
+      },
+      "want_result": "DENY",
+      "want_reason": "BENEFICIARY_CHANGED"
+    },
+    {
+      "name": "without valid MFA the transfer steps up",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "beneficiary_age_minutes": 300,
+        "beneficiary_unchanged": true,
+        "mfa_valid": false
+      },
+      "want_result": "STEP_UP",
+      "want_reason": "MFA_REQUIRED"
+    },
+    {
+      "name": "a verified registration is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "maker_authenticated": true,
+        "beneficiary_verified": true
+      },
+      "want_result": "PERMIT",
+      "want_reason": "REGISTRATION_PERMITTED",
+      "operation": "ADD_BENEFICIARY"
+    },
+    {
+      "name": "an unverified registration is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "maker_authenticated": true,
+        "beneficiary_verified": false
+      },
+      "want_result": "DENY",
+      "want_reason": "REGISTRATION_NOT_VERIFIED",
+      "operation": "ADD_BENEFICIARY"
+    }
+  ]
+}
