@@ -2,7 +2,7 @@
 // repository may be signed and handed to the Policy Decision Service (PDS).
 //
 // The PDS owns the contract (docs/rules-contract.md in its repository) and enforces what it
-// can at load time: the input-contract version, the manifest shape, the MAC, a lower
+// can at load time: the input-contract version, the manifest shape, the ML-DSA-65 signature, a lower
 // revision. It does not look inside the rules. These checks do, because the PDS design
 // puts them in the pipeline (PDS LLD 02-B §5: no literal limits in rules; 03-B §3: reasons
 // are registered with the bundle and an unregistered one is not rejected at run time).

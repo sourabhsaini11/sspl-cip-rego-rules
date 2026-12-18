@@ -11,7 +11,7 @@ records whatever comes back. This repository is where that logic is written, rev
 
 ```
 sspl-cip-rego-rules  --make check-->  signed bundle  --Bundle Manager-->  PDS (sspl-cip-policy-decision-service)
-   (Git, reviewed)                    (pipeline, KMI)                        verify, compile, swap, evaluate
+   (Git, reviewed)                    (pipeline, ML-DSA-65)                  verify, compile, swap, evaluate
 ```
 
 The two services are kept in step by one document, owned by the PDS:
@@ -23,7 +23,7 @@ changing a rule's shape. `contract/README.md` here says which version these rule
 
 ```
 rulesets/
-  manifest.template.json          the profiles and versions that ship (the pipeline stamps revision, git_commit, mac)
+  manifest.template.json          the profiles and versions that ship (the pipeline stamps revision, git_commit, signature; a template with a signature or mac is refused)
   <profile_snake>/<version>/
     policy.rego                   package cip.pde.<profile_snake>.<version>, exposes `decision`
     fact-schema.json              the closed set of request facts the ruleset accepts
@@ -72,18 +72,19 @@ gate compiles with the same OPA as the PDS, so a rule that passes here compiles 
 
 ## Not decided yet
 
-Owners and details are in the PDS's `docs/bundle-publishing.md`: the KMI bundle key, the canonical bytes the
-MAC covers (DEP-05), where revision numbers come from, how the signed bundle reaches every PDS instance, and
+Owners and details are in the PDS's `docs/bundle-publishing.md`: the bundle signing key, the canonical bytes the
+signature covers (DEP-05), where revision numbers come from, how the signed bundle reaches every PDS instance, and
 which tool signs in the pipeline. This repository's GitLab pipeline is to be added by cloud devops.
 
 **Where this repository stops (SSPL-NFR BUILD-04, DEP-09).** It produces reviewed, unsigned rules and the evidence that they may ship: the gate
 (`make check`), the mutation and N/N-1 results (`make conformance`), the pair-gate test pack (`make pairtest`, `build/testpack-*.json`) and one
 policy proposal per ruleset version (`rules-gen -proposals`). It does not sign, assign a revision or stamp `git_commit`: the
 manifest template keeps its placeholder on purpose, and the signing step (today the PDS's dev tooling, `pds-devtools sign-bundle -revision
-YYYY.MM.DD-N`, with the KMI) stamps the revision, the commit and the MAC. There is no code in the shipped artefact (Rego and JSON), so a
+YYYY.MM.DD-N` with the publisher's seed) stamps the revision, the commit and the ML-DSA-65 signature (since 18 Dec 2026; the PDS refuses the
+old KMI HMAC `mac` block). There is no code in the shipped artefact (Rego and JSON), so a
 software bill of materials would describe only this repository's own gate tooling, which is never shipped; the PDS builds its SBOM
 (`make sbom` there). Rollback is never an edit: publish the old content under a new, higher revision (PDS `docs/bundle-publishing.md`). Still open,
-with the owners named in that document: who signs in the pipeline, where revision numbers come from, and the KMI key.
+with the owners named in that document: who signs in the pipeline, where revision numbers come from, and the signing key (proposed `LZ-BUNDLE-SIGN-*`, context `cip.v1/bundle`, awaiting SSPL: Q-16).
 
 ## Templates and bindings (the second rule source)
 

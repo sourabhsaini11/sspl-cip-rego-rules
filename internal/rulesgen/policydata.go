@@ -13,7 +13,7 @@ import (
 )
 
 // policyDataManifest is policy-data.manifest.template.json: the unsigned list of the binding files and their digests.
-// The signing step stamps the revision and the MAC, as it does for the bundle; the revision moves with the
+// The signing step stamps the revision and the ML-DSA-65 signature, as it does for the bundle; the revision moves with the
 // configuration, not with the rules.
 type policyDataManifest struct {
 	Format        string              `json:"format"`

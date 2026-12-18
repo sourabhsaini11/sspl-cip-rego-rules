@@ -605,6 +605,22 @@ func TestAManifestPathThatLeavesTheRulesetsDirectoryIsReportedAndNeverRead(t *te
 	requireProblem(t, got, "is not inside rulesets/")
 }
 
+func TestASignedOrMACdTemplateIsRefused(t *testing.T) {
+	for name, block := range map[string]string{
+		"signature": `"signature": {"kid": "LZ-BUNDLE-SIGN-v2026-12", "alg": "ML-DSA-65", "sig": "AAAA"},`,
+		"mac":       `"mac": {"key_id": "pde-bundle", "tag": "dGFn"},`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := scratch(t)
+			edit(t, root, "rulesets/manifest.template.json", replaceAll(`"rulesets"`, block+` "rulesets"`))
+
+			got := problems(t, root)
+
+			requireProblem(t, got, `"`+name+`"`, "must stay unsigned")
+		})
+	}
+}
+
 func TestARulesetFileOverTheSizeLimitIsReportedAsUnreadableNotAsMissing(t *testing.T) {
 	root := scratch(t)
 	big := make([]byte, safefs.MaxFileBytes+1)
