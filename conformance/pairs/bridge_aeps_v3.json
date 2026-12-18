@@ -1,0 +1,195 @@
+{
+  "profile": "BRIDGE-AEPS",
+  "version": "v3",
+  "operation": "AEPS_WITHDRAWAL",
+  "description": "Pair conformance for BRIDGE-AEPS v3: BC context, daily ceiling, step-up threshold and BC exposure (journey 6). Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "daily_ceiling_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "step_up_threshold_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "bc_daily_exposure_limit_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "daily_ceiling_inr": 50000,
+      "step_up_threshold_inr": 10000,
+      "bc_daily_exposure_limit_inr": 200000
+    },
+    "l2": {
+      "daily_ceiling_inr": 20000
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "daily_ceiling_inr": 10000,
+          "step_up_threshold_inr": 5000,
+          "bc_daily_exposure_limit_inr": 100000
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "daily_ceiling_inr": 30000,
+          "step_up_threshold_inr": 5000,
+          "bc_daily_exposure_limit_inr": 100000
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "daily_ceiling_inr": 10000,
+          "step_up_threshold_inr": 5000,
+          "bc_daily_exposure_limit_inr": 100000
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "a 3,000 withdrawal within the ceiling is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "bc_authorised": true,
+        "device_certified": true,
+        "terminal_active": true,
+        "shift_permitted": true,
+        "amount_inr": 3000
+      },
+      "want_result": "PERMIT",
+      "want_reason": "WITHIN_CEILING"
+    },
+    {
+      "name": "a 7,000 withdrawal above the step-up threshold is still permitted (with the step-up obligation)",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "bc_authorised": true,
+        "device_certified": true,
+        "terminal_active": true,
+        "shift_permitted": true,
+        "amount_inr": 7000
+      },
+      "want_result": "PERMIT",
+      "want_reason": "WITHIN_CEILING"
+    },
+    {
+      "name": "an amount above the approved 10,000 ceiling is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "bc_authorised": true,
+        "device_certified": true,
+        "terminal_active": true,
+        "shift_permitted": true,
+        "amount_inr": 12000
+      },
+      "want_result": "DENY",
+      "want_reason": "DAILY_CEILING_EXCEEDED"
+    },
+    {
+      "name": "what was already drawn counts against the ceiling",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "bc_authorised": true,
+        "device_certified": true,
+        "terminal_active": true,
+        "shift_permitted": true,
+        "amount_inr": 3000
+      },
+      "want_result": "DENY",
+      "want_reason": "DAILY_CEILING_EXCEEDED",
+      "live": {
+        "daily_drawn_inr": 8000
+      }
+    },
+    {
+      "name": "an unauthorised BC is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "bc_authorised": false,
+        "device_certified": true,
+        "terminal_active": true,
+        "shift_permitted": true,
+        "amount_inr": 3000
+      },
+      "want_result": "DENY",
+      "want_reason": "BC_NOT_AUTHORISED"
+    },
+    {
+      "name": "a zero amount is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "bc_authorised": true,
+        "device_certified": true,
+        "terminal_active": true,
+        "shift_permitted": true,
+        "amount_inr": 0
+      },
+      "want_result": "DENY",
+      "want_reason": "INVALID_AMOUNT"
+    },
+    {
+      "name": "a BC past the exposure limit is referred to the bank",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "bc_authorised": true,
+        "device_certified": true,
+        "terminal_active": true,
+        "shift_permitted": true,
+        "amount_inr": 3000
+      },
+      "want_result": "REFER",
+      "want_reason": "BC_EXPOSURE_LIMIT_EXCEEDED",
+      "values_extra": {
+        "daily_ceiling_inr": 200000
+      },
+      "live": {
+        "daily_drawn_inr": 99000
+      }
+    }
+  ]
+}

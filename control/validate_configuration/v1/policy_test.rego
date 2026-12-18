@@ -145,7 +145,52 @@ test_the_top_of_the_range_is_inclusive_and_above_it_is_wider_than_the_bound if {
 	top.valid == true
 	above := vc.decision with input as proposing({"daily_limit_inr": 100001})
 	above.valid == false
-	reasons(above) == {"OUT_OF_RANGE", "WIDENS_INHERITED_VALUE"}
+	reasons(above) == {"OUT_OF_RANGE"}
+}
+
+# An inherited value of a BANK_WITHIN_RANGE field is a default, not a ceiling (Catalogue, Landing Zone and Resolution
+# Engine semantics): the bank may choose above it, as long as it stays in the range.
+test_bank_within_range_may_exceed_the_inherited_default if {
+	v := object.union(proposing({"daily_limit_inr": 80000}), {"levels": {"L1": {"daily_limit_inr": 20000}}})
+	d := vc.decision with input as v
+	d.valid == true
+	d.effective.daily_limit_inr == 80000
+	d.provenance.daily_limit_inr == "L3"
+}
+
+test_an_fi_default_of_a_bank_within_range_field_must_be_in_range if {
+	inside := vc.decision with input as at_l2({"daily_limit_inr": 90000})
+	inside.valid == true
+	outside := vc.decision with input as at_l2({"daily_limit_inr": 500})
+	reasons(outside) == {"OUT_OF_RANGE"}
+}
+
+number_schema := object.union(base, {"schema": {"fields": {
+	"fee_pct": {"override": "BANK_WITHIN_RANGE", "type": "number", "range": {"min": 0, "max": 2.5}},
+	"channels": {"override": "BANK_NARROW_ONLY", "type": "enum_list", "enum": ["UPI", "IMPS", "NEFT"]},
+}}, "levels": {"L1": {"fee_pct": 1.5, "channels": ["UPI", "IMPS", "NEFT"]}}})
+
+with_values(values) := object.union(number_schema, {"levels": {"L3": {"values": values}}})
+
+test_a_decimal_number_field_is_typed_and_ranged if {
+	ok := vc.decision with input as with_values({"fee_pct": 2.25})
+	ok.valid == true
+	high := vc.decision with input as with_values({"fee_pct": 2.75})
+	reasons(high) == {"OUT_OF_RANGE"}
+	text := vc.decision with input as with_values({"fee_pct": "2"})
+	reasons(text) == {"TYPE_MISMATCH"}
+}
+
+test_an_enum_list_narrows_by_dropping_members if {
+	fewer := vc.decision with input as with_values({"channels": ["UPI"]})
+	fewer.valid == true
+	unknown := vc.decision with input as with_values({"channels": ["UPI", "RTGS"]})
+	reasons(unknown) == {"TYPE_MISMATCH"}
+	repeated := vc.decision with input as with_values({"channels": ["UPI", "UPI"]})
+	reasons(repeated) == {"TYPE_MISMATCH"}
+	narrowed := object.union(with_values({"channels": ["UPI", "NEFT"]}), {"levels": {"L2": {"channels": ["UPI", "IMPS"]}}})
+	wider := vc.decision with input as narrowed
+	reasons(wider) == {"WIDENS_INHERITED_VALUE"}
 }
 
 test_a_bank_within_range_field_without_a_range_is_invalid if {

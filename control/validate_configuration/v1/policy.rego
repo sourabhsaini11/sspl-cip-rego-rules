@@ -7,6 +7,10 @@
 # by default (section 29).
 #
 # The rules carry no data: the schema, the levels and the proposal arrive in the input. Nothing here is a limit.
+#
+# BANK_WITHIN_RANGE follows the Catalogue, Landing Zone and Resolution Engine: an inherited value of such a field is a
+# default, not a ceiling. The bank may choose any value inside the field's range (schema.fields[f].range, the narrowest
+# inherited bounds). Narrowing of a range itself (min and max) is expressed by the caller as two BANK_NARROW_ONLY fields.
 # Contract: docs/rules-contract.md (PDS repository), section 11. Provisional: the override semantics are ours.
 package cip.pde.control.validate_configuration.v1
 
@@ -45,15 +49,26 @@ override_of(f) := input.schema.fields[f].override
 
 narrows_of(f) := object.get(input.schema.fields[f], "narrows", "down")
 
-# "b is no wider than a" in the field's own direction: a limit narrows down, a minimum narrows up.
+# "b is no wider than a" in the field's own direction: a limit narrows down, a minimum narrows up. A list of allowed
+# members narrows by dropping members.
 no_wider(f, b, a) if {
+	not is_array(b)
 	narrows_of(f) == "down"
 	b <= a
 }
 
 no_wider(f, b, a) if {
+	not is_array(b)
 	narrows_of(f) == "up"
 	b >= a
+}
+
+no_wider(_, b, a) if {
+	is_array(b)
+	is_array(a)
+	every m in b {
+		m in a
+	}
 }
 
 # What the bank's value must not exceed: the FI class's value when it set one, else the platform's.
@@ -88,6 +103,23 @@ typed(f, v) if {
 	input.schema.fields[f].type == "enum"
 	v in input.schema.fields[f].enum
 }
+
+typed(f, v) if {
+	input.schema.fields[f].type == "number"
+	is_number(v)
+}
+
+# A list of members, each one allowed, none repeated.
+typed(f, v) if {
+	input.schema.fields[f].type == "enum_list"
+	is_array(v)
+	count({m | some m in v}) == count(v)
+	every m in v {
+		m in input.schema.fields[f].enum
+	}
+}
+
+numeric(f) if input.schema.fields[f].type in {"int", "number"}
 
 # ---- violations: each one a reason and a rule reference ----------------------------------------------
 
@@ -181,7 +213,7 @@ violations contains violation("OVERRIDE_NOT_PERMITTED", "RULE-OVR-001") if {
 	l3_set(f)
 }
 
-narrowing_fields := {"FI_NARROW_ONLY", "BANK_NARROW_ONLY", "BANK_WITHIN_RANGE"}
+narrowing_fields := {"FI_NARROW_ONLY", "BANK_NARROW_ONLY"}
 
 # An FI value must narrow the platform's. With no platform bound there is nothing to narrow, so any value is wider.
 violations contains violation("WIDENS_INHERITED_VALUE", "RULE-OVR-002") if {
@@ -202,8 +234,8 @@ violations contains violation("WIDENS_INHERITED_VALUE", "RULE-OVR-002") if {
 	not no_wider(f, input.levels.L2[f], input.levels.L1[f])
 }
 
-# The bank's value must narrow what it inherits (BANK_NARROW_ONLY and BANK_WITHIN_RANGE).
-bank_bound_fields := {"BANK_NARROW_ONLY", "BANK_WITHIN_RANGE"}
+# The bank's value must narrow what it inherits (BANK_NARROW_ONLY).
+bank_bound_fields := {"BANK_NARROW_ONLY"}
 
 violations contains violation("WIDENS_INHERITED_VALUE", "RULE-OVR-002") if {
 	some f in all_keys
@@ -223,18 +255,24 @@ violations contains violation("WIDENS_INHERITED_VALUE", "RULE-OVR-002") if {
 	not no_wider(f, input.levels.L3.values[f], inherited(f))
 }
 
-# BANK_WITHIN_RANGE: the value must also sit inside the profile's range. A field with no usable range is invalid.
+# BANK_WITHIN_RANGE: a numeric value at L2 or L3 must sit inside the field's range. A field with no usable range is
+# invalid. A non-numeric field's range is its type (an enum's members).
 violations contains violation("OUT_OF_RANGE", "RULE-RNG-001") if {
 	some f in all_keys
 	override_of(f) == "BANK_WITHIN_RANGE"
-	l3_set(f)
-	typed(f, input.levels.L3.values[f])
-	not range_ok(f)
+	numeric(f)
+	some lvl in ["L2", "L3"]
+	v := level_value(lvl, f)
+	typed(f, v)
+	not range_ok(f, v)
 }
 
-range_ok(f) if {
+level_value("L2", f) := input.levels.L2[f]
+
+level_value("L3", f) := input.levels.L3.values[f]
+
+range_ok(f, v) if {
 	r := input.schema.fields[f].range
-	v := input.levels.L3.values[f]
 	is_number(r.min)
 	is_number(r.max)
 	v >= r.min

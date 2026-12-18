@@ -1,0 +1,180 @@
+{
+  "profile": "BRIDGE-BBPS",
+  "version": "v1",
+  "operation": "BILL_PAYMENT",
+  "description": "Pair conformance for BRIDGE-BBPS v1: the bank narrows the enabled biller classes and instruments. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "enabled_biller_classes": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "enum_list",
+          "enum": [
+            "ELECTRICITY",
+            "WATER",
+            "GAS",
+            "DTH"
+          ]
+        },
+        "permitted_instruments": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "enum_list",
+          "enum": [
+            "ACCOUNT",
+            "UPI",
+            "CARD"
+          ]
+        }
+      }
+    },
+    "l1": {
+      "enabled_biller_classes": [
+        "ELECTRICITY",
+        "WATER",
+        "GAS",
+        "DTH"
+      ],
+      "permitted_instruments": [
+        "ACCOUNT",
+        "UPI",
+        "CARD"
+      ]
+    },
+    "l2": {
+      "permitted_instruments": [
+        "ACCOUNT",
+        "UPI"
+      ]
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "enabled_biller_classes": [
+            "ELECTRICITY",
+            "WATER"
+          ],
+          "permitted_instruments": [
+            "ACCOUNT"
+          ]
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "enabled_biller_classes": [
+            "ELECTRICITY",
+            "WATER"
+          ],
+          "permitted_instruments": [
+            "ACCOUNT",
+            "CARD"
+          ]
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "enabled_biller_classes": [
+            "ELECTRICITY",
+            "WATER"
+          ],
+          "permitted_instruments": [
+            "ACCOUNT"
+          ]
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "an enabled biller paid from the account is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subscription_active": true,
+        "session_valid": true,
+        "biller_class": "ELECTRICITY",
+        "instrument": "ACCOUNT"
+      },
+      "want_result": "PERMIT",
+      "want_reason": "BILLER_ELIGIBLE"
+    },
+    {
+      "name": "a biller class the bank did not enable is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subscription_active": true,
+        "session_valid": true,
+        "biller_class": "GAS",
+        "instrument": "ACCOUNT"
+      },
+      "want_result": "DENY",
+      "want_reason": "BILLER_NOT_ENABLED"
+    },
+    {
+      "name": "an instrument the bank narrowed away is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subscription_active": true,
+        "session_valid": true,
+        "biller_class": "ELECTRICITY",
+        "instrument": "UPI"
+      },
+      "want_result": "DENY",
+      "want_reason": "INSTRUMENT_NOT_PERMITTED"
+    },
+    {
+      "name": "an inactive subscription is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subscription_active": false,
+        "session_valid": true,
+        "biller_class": "ELECTRICITY",
+        "instrument": "ACCOUNT"
+      },
+      "want_result": "DENY",
+      "want_reason": "SUBSCRIPTION_NOT_ACTIVE"
+    },
+    {
+      "name": "an invalid session is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "subscription_active": true,
+        "session_valid": false,
+        "biller_class": "ELECTRICITY",
+        "instrument": "ACCOUNT"
+      },
+      "want_result": "DENY",
+      "want_reason": "SESSION_NOT_VALID"
+    }
+  ]
+}
