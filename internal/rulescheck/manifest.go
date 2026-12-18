@@ -1,8 +1,10 @@
 package rulescheck
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/sspl/sspl-cip-rego-rules/internal/safefs"
 )
@@ -13,12 +15,33 @@ func (c *checker) loadManifest() *manifest {
 		c.add(manifestRel, "cannot read the manifest: %v", err)
 		return nil
 	}
+	if signed := signedMembers(raw); signed != "" {
+		c.add(manifestRel, "the template carries %s: it must stay unsigned; the signing step adds the ML-DSA-65 signature block", signed)
+		return nil
+	}
 	var m manifest
 	if err := decodeStrict(raw, &m); err != nil {
 		c.add(manifestRel, "not a valid manifest: %v", err)
 		return nil
 	}
 	return &m
+}
+
+// signedMembers names the signing members a template must not carry: "signature" (ML-DSA-65, what the PDS verifies since
+// 18 Dec 2026) or "mac" (the retired KMI HMAC block, which the PDS now refuses). Empty when there are none or the file is
+// not a JSON object (decodeStrict then says why).
+func signedMembers(raw []byte) string {
+	var top map[string]json.RawMessage
+	if json.Unmarshal(raw, &top) != nil {
+		return ""
+	}
+	var found []string
+	for _, k := range []string{"signature", "mac"} {
+		if _, ok := top[k]; ok {
+			found = append(found, `"`+k+`"`)
+		}
+	}
+	return strings.Join(found, " and ")
 }
 
 func (c *checker) checkManifest(m *manifest) {
