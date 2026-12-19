@@ -308,6 +308,24 @@
       "reason": "BALANCE_DAILY_QUOTA_EXCEEDED",
       "verdict": "REJECT",
       "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "MOBILE_UPDATE_INITIATE_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "MOBILE_UPDATE_CONFIRM_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "MOBILE_UPDATE_STATUS_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
     }
   ],
   "literals": [
