@@ -1,0 +1,18 @@
+{
+  "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+  "version": "v1",
+  "operation": "MOBILE-UPDATE-INITIATE",
+  "description": "Pair conformance for BRIDGE-ACCOUNT-DETAILS-UPDATE v1: the three mobile-number-update operations are permitted. The ruleset reads no configured value (profile 1.0 publishes none).",
+  "configuration": {
+    "schema": {},
+    "l1": {},
+    "l2": {},
+    "cases": [],
+    "none": true
+  },
+  "runtime": [
+    {"name": "an update is initiated", "values_from": "", "posture": {"operating": "NORMAL"}, "facts": {}, "want_result": "PERMIT", "want_reason": "MOBILE_UPDATE_INITIATE_PERMITTED"},
+    {"name": "an update is confirmed", "values_from": "", "posture": {"operating": "NORMAL"}, "facts": {}, "want_result": "PERMIT", "want_reason": "MOBILE_UPDATE_CONFIRM_PERMITTED", "operation": "MOBILE-UPDATE-CONFIRM"},
+    {"name": "an update's status is read", "values_from": "", "posture": {"operating": "NORMAL"}, "facts": {"channel": "MOB"}, "want_result": "PERMIT", "want_reason": "MOBILE_UPDATE_STATUS_PERMITTED", "operation": "MOBILE-UPDATE-STATUS"}
+  ]
+}
