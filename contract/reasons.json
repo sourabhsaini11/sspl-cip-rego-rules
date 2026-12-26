@@ -326,6 +326,18 @@
       "reason": "MOBILE_UPDATE_STATUS_PERMITTED",
       "verdict": "ALLOW",
       "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "MOBILE_UPDATE_ATTEMPTS_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "MOBILE_UPDATE_HOURLY_LIMIT_EXCEEDED",
+      "verdict": "DENY",
+      "reason_code": "CIP-POL-LIMIT"
     }
   ],
   "literals": [
