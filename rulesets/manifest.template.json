@@ -130,6 +130,13 @@
       "package": "cip.pde.bridge_account_details_update.v1",
       "path": "bridge_account_details_update/v1",
       "risk_class": "CONSEQUENTIAL"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "version": "v2",
+      "package": "cip.pde.bridge_account_details_update.v2",
+      "path": "bridge_account_details_update/v2",
+      "risk_class": "CONSEQUENTIAL"
     }
   ]
 }
