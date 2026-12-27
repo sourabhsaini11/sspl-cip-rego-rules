@@ -1,0 +1,72 @@
+{
+  "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+  "operation": "MOBILE-UPDATE-INITIATE",
+  "cases": [
+    {
+      "name": "no count sent, evidence needed",
+      "facts": {},
+      "values": {
+        "mobile_update_hourly_limit": 3
+      },
+      "now": "2026-12-26T10:30:00+05:30",
+      "live": {
+        "found": false,
+        "daily_drawn_inr": 0
+      }
+    },
+    {
+      "name": "first update of the hour",
+      "facts": {
+        "update_attempts_last_hour": 0
+      },
+      "values": {
+        "mobile_update_hourly_limit": 3
+      },
+      "now": "2026-12-26T10:30:00+05:30",
+      "live": {
+        "found": false,
+        "daily_drawn_inr": 0
+      }
+    },
+    {
+      "name": "last update under the limit",
+      "facts": {
+        "update_attempts_last_hour": 2
+      },
+      "values": {
+        "mobile_update_hourly_limit": 3
+      },
+      "now": "2026-12-26T10:30:00+05:30",
+      "live": {
+        "found": false,
+        "daily_drawn_inr": 0
+      }
+    },
+    {
+      "name": "update at the limit",
+      "facts": {
+        "update_attempts_last_hour": 3
+      },
+      "values": {
+        "mobile_update_hourly_limit": 3
+      },
+      "now": "2026-12-26T10:30:00+05:30",
+      "live": {
+        "found": false,
+        "daily_drawn_inr": 0
+      }
+    },
+    {
+      "name": "no limit published",
+      "facts": {
+        "update_attempts_last_hour": 0
+      },
+      "values": {},
+      "now": "2026-12-26T10:30:00+05:30",
+      "live": {
+        "found": false,
+        "daily_drawn_inr": 0
+      }
+    }
+  ]
+}
