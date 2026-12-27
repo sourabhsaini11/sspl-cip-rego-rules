@@ -595,6 +595,21 @@ func TestTheDevOnlyLiteralExemptionIsNarrow(t *testing.T) {
 	requireProblem(t, problems(t, root), "literal 15")
 }
 
+// The stand-in hourly limit of BRIDGE-ACCOUNT-DETAILS-UPDATE v2 is the number 2 in that one version and nothing more.
+func TestTheDevHourlyLimitExemptionIsNarrow(t *testing.T) {
+	for name, c := range map[string]struct{ policy, literal string }{
+		"another number in v2": {"rulesets/bridge_account_details_update/v2/policy.rego", "3"},
+		"v1":                   {"rulesets/bridge_account_details_update/v1/policy.rego", "2"},
+		"another profile":      {upiPolicy, "2"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := scratch(t)
+			edit(t, root, c.policy, func(s string) string { return s + "\nextra_cap := " + c.literal + "\n" })
+			requireProblem(t, problems(t, root), "literal "+c.literal)
+		})
+	}
+}
+
 func TestAManifestPathThatLeavesTheRulesetsDirectoryIsReportedAndNeverRead(t *testing.T) {
 	root := scratch(t)
 	edit(t, root, "rulesets/manifest.template.json", replaceAll(`"path": "bridge_upi/v5"`, `"path": "../contract"`))

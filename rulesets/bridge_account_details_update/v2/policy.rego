@@ -12,8 +12,12 @@
 # asks again, naming this decision as prior_decision_ref. That second evaluation is a new decision.
 # The fact is optional in the schema because CONFIRM and STATUS do not need it.
 #
-# Rules carry no data. Input contract: v1. Nothing here reads input.ctx.bank_id.
-# Fail closed: a missing or non-whole limit, or a negative count, leaves `decision` undefined for INITIATE.
+# DEV DEMO ONLY: no profile publishes the limit yet, so a state without one gets dev_hourly_limit below. The rules-check
+# allows the number 2 in this one ruleset (devOnlyLiterals in the rules-check). Do not promote v2 while it is here: the
+# limit belongs in the bank's signed state, and a published one already wins.
+#
+# Input contract: v1. Nothing here reads input.ctx.bank_id.
+# Fail closed: a published limit that is not a whole number, or a negative count, leaves `decision` undefined for INITIATE.
 package cip.pde.bridge_account_details_update.v2
 
 whole_number(x) if {
@@ -21,9 +25,13 @@ whole_number(x) if {
 	x == round(x)
 }
 
+dev_hourly_limit := 2
+
+hourly_limit := object.get(input.values, "mobile_update_hourly_limit", dev_hourly_limit)
+
 limit_ok if {
-	whole_number(input.values.mobile_update_hourly_limit)
-	input.values.mobile_update_hourly_limit >= 0
+	whole_number(hourly_limit)
+	hourly_limit >= 0
 }
 
 has_attempts if "update_attempts_last_hour" in object.keys(input.facts)
@@ -51,7 +59,7 @@ decision := {
 	input.ctx.operation == "MOBILE-UPDATE-INITIATE"
 	limit_ok
 	attempts_ok
-	input.facts.update_attempts_last_hour + 1 <= input.values.mobile_update_hourly_limit
+	input.facts.update_attempts_last_hour + 1 <= hourly_limit
 }
 
 decision := {
@@ -62,7 +70,7 @@ decision := {
 	input.ctx.operation == "MOBILE-UPDATE-INITIATE"
 	limit_ok
 	attempts_ok
-	input.facts.update_attempts_last_hour + 1 > input.values.mobile_update_hourly_limit
+	input.facts.update_attempts_last_hour + 1 > hourly_limit
 }
 
 decision := {
