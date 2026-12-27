@@ -1,0 +1,114 @@
+{
+  "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+  "version": "v2",
+  "operation": "MOBILE-UPDATE-INITIATE",
+  "description": "Pair conformance for BRIDGE-ACCOUNT-DETAILS-UPDATE v2: the hourly limit on starting a mobile number update. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "mobile_update_hourly_limit": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "mobile_update_hourly_limit": 5
+    },
+    "l2": {
+      "mobile_update_hourly_limit": 3
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "mobile_update_hourly_limit": 2
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "mobile_update_hourly_limit": 4
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "mobile_update_hourly_limit": 2
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "without the count the bank is asked for it",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "NEED_EVIDENCE",
+      "want_reason": "MOBILE_UPDATE_ATTEMPTS_REQUIRED"
+    },
+    {
+      "name": "the last update within the limit of 2 is permitted",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "update_attempts_last_hour": 1
+      },
+      "want_result": "PERMIT",
+      "want_reason": "MOBILE_UPDATE_INITIATE_PERMITTED"
+    },
+    {
+      "name": "an update at the limit is denied",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {
+        "update_attempts_last_hour": 2
+      },
+      "want_result": "DENY",
+      "want_reason": "MOBILE_UPDATE_HOURLY_LIMIT_EXCEEDED"
+    },
+    {
+      "name": "an update is confirmed",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "MOBILE_UPDATE_CONFIRM_PERMITTED",
+      "operation": "MOBILE-UPDATE-CONFIRM"
+    },
+    {
+      "name": "an update's status is read",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "MOBILE_UPDATE_STATUS_PERMITTED",
+      "operation": "MOBILE-UPDATE-STATUS"
+    }
+  ]
+}
