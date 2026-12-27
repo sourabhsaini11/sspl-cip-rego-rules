@@ -67,6 +67,30 @@
         "found": false,
         "daily_drawn_inr": 0
       }
+    },
+    {
+      "name": "no limit published, second update under the dev limit",
+      "facts": {
+        "update_attempts_last_hour": 1
+      },
+      "values": {},
+      "now": "2026-12-26T10:30:00+05:30",
+      "live": {
+        "found": false,
+        "daily_drawn_inr": 0
+      }
+    },
+    {
+      "name": "no limit published, at the dev limit",
+      "facts": {
+        "update_attempts_last_hour": 2
+      },
+      "values": {},
+      "now": "2026-12-26T10:30:00+05:30",
+      "live": {
+        "found": false,
+        "daily_drawn_inr": 0
+      }
     }
   ]
 }

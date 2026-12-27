@@ -54,17 +54,31 @@ test_a_zero_limit_permits_nothing if {
 	d.result == "DENY"
 }
 
-test_a_missing_or_malformed_limit_is_undefined if {
-	no_values := object.union(object.remove(attempts(0), ["values"]), {"values": {}})
-	not upd.decision with input as no_values
+test_a_malformed_limit_is_undefined if {
+	not upd.decision with input as limit(null)
 	not upd.decision with input as limit("3")
 	not upd.decision with input as limit(2.5)
 	not upd.decision with input as limit(-1)
 }
 
-test_a_missing_limit_is_undefined_before_the_count_is_asked_for if {
-	no_values := object.union(object.remove(base, ["values"]), {"values": {}})
-	not upd.decision with input as no_values
+no_limit(request) := object.union(object.remove(request, ["values"]), {"values": {}})
+
+test_without_a_published_limit_the_count_is_still_asked_for if {
+	d := upd.decision with input as no_limit(base)
+	d.result == "NEED_EVIDENCE"
+}
+
+test_without_a_published_limit_the_dev_limit_is_two if {
+	second := upd.decision with input as no_limit(attempts(1))
+	second.result == "PERMIT"
+	third := upd.decision with input as no_limit(attempts(2))
+	third.result == "DENY"
+	third.reason == "MOBILE_UPDATE_HOURLY_LIMIT_EXCEEDED"
+}
+
+test_a_published_limit_wins_over_the_dev_limit if {
+	d := upd.decision with input as object.union(attempts(1), {"values": {"mobile_update_hourly_limit": 1}})
+	d.result == "DENY"
 }
 
 test_a_malformed_count_is_undefined if {
