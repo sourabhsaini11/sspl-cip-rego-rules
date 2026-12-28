@@ -1,9 +1,9 @@
-package cip.pde.bridge_fund_transfer.v1_test
+package cip.pde.bridge_funds_transfer.v1_test
 
-import data.cip.pde.bridge_fund_transfer.v1 as rules
+import data.cip.pde.bridge_funds_transfer.v1 as rules
 
 base := {
-	"ctx": {"bank_id": "NILGIRI001", "profile": "BRIDGE-FUND-TRANSFER", "operation": "", "now": "2026-12-28T11:30:00+05:30", "tz": "Asia/Kolkata", "completions": [], "prior_result": ""},
+	"ctx": {"bank_id": "NILGIRI001", "profile": "BRIDGE-FUNDS-TRANSFER", "operation": "", "now": "2026-12-28T11:30:00+05:30", "tz": "Asia/Kolkata", "completions": [], "prior_result": ""},
 	"facts": {},
 	"values": {"R-PAY-IMPS-MAX": 500000, "R-PAY-DAILY-AMOUNT": 1000000, "approval_threshold_inr": 200000, "cooling_period_minutes": 1440, "R-PAY-BENE-COOLING": 50000},
 	"posture": {"operating": "NORMAL", "valid": true},

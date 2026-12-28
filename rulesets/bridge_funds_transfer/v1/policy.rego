@@ -1,4 +1,4 @@
-# BRIDGE-FUND-TRANSFER ruleset v1 - a customer's transfer to a beneficiary.
+# BRIDGE-FUNDS-TRANSFER ruleset v1 - a customer's transfer to a beneficiary.
 #
 #   FUND-TRANSFER-INITIATE  the per-transfer limit; the bank's facts (age of the beneficiary, amount already transferred today);
 #                           the daily limit; the cooling period of a new beneficiary, in which only R-PAY-BENE-COOLING may go out;
@@ -17,7 +17,7 @@
 # no profile can publish them and demo_limits below stands in. The rules-check allows these numbers in this one ruleset
 # (devOnlyLiterals). Do not promote this version while they are here: a limit belongs in the bank's signed state, and a
 # published one already wins.
-package cip.pde.bridge_fund_transfer.v1
+package cip.pde.bridge_funds_transfer.v1
 
 demo_limits := {
 	"cooling_period_minutes": 1440,

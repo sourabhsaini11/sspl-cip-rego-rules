@@ -1,8 +1,8 @@
 {
-  "profile": "BRIDGE-FUND-TRANSFER",
+  "profile": "BRIDGE-FUNDS-TRANSFER",
   "version": "v1",
   "operation": "FUND-TRANSFER-INITIATE",
-  "description": "Pair conformance for BRIDGE-FUND-TRANSFER v1: limits, cooling period, step-up and approval. Dummy values for the test, not SSPL-approved limits.",
+  "description": "Pair conformance for BRIDGE-FUNDS-TRANSFER v1: limits, cooling period, step-up and approval. Dummy values for the test, not SSPL-approved limits.",
   "configuration": {
     "schema": {
       "ref": "PAIRTEST",

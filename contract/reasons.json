@@ -460,79 +460,79 @@
       "reason_code": ""
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "INVALID_AMOUNT",
       "verdict": "REJECT",
       "reason_code": "CIP-POL-DENY"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "PER_TXN_LIMIT_EXCEEDED",
       "verdict": "REJECT",
       "reason_code": "CIP-POL-LIMIT"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "BENEFICIARY_AGE_REQUIRED",
       "verdict": "NEED_EVIDENCE",
       "reason_code": "CIP-POL-DENY"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "DAILY_TOTAL_REQUIRED",
       "verdict": "NEED_EVIDENCE",
       "reason_code": "CIP-POL-DENY"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "DAILY_LIMIT_EXCEEDED",
       "verdict": "REJECT",
       "reason_code": "CIP-POL-LIMIT"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "WAIT_COOLING_PERIOD",
       "verdict": "REJECT",
       "reason_code": "CIP-POL-LIMIT"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "SEGREGATION_OF_DUTIES",
       "verdict": "REJECT",
       "reason_code": "CIP-POL-TRUST"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "FUND_TRANSFER_STEP_UP_REQUIRED",
       "verdict": "STEP_UP",
       "reason_code": "CIP-POL-TRUST"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "FUND_TRANSFER_APPROVAL_REQUIRED",
       "verdict": "REFER",
       "reason_code": "CIP-POL-LIMIT"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "FUND_TRANSFER_INITIATE_PERMITTED",
       "verdict": "ALLOW",
       "reason_code": ""
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "PENDING_TRANSFER_REQUIRED",
       "verdict": "NEED_EVIDENCE",
       "reason_code": "CIP-POL-DENY"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "FUND_TRANSFER_CONFIRM_PERMITTED",
       "verdict": "ALLOW",
       "reason_code": ""
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "reason": "FUND_TRANSFER_STATUS_PERMITTED",
       "verdict": "ALLOW",
       "reason_code": ""
@@ -802,12 +802,12 @@
       "kind": "OBLIGATION"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "literal": "OTP_OR_APPROVED_FACTOR",
       "kind": "OBLIGATION"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "literal": "REQUIRE_DUAL_CONTROL",
       "kind": "OBLIGATION"
     },
