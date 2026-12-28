@@ -1,0 +1,32 @@
+{
+  "fields": {
+    "channel": {
+      "type": "string",
+      "required": false
+    },
+    "action": {
+      "type": "string",
+      "required": false
+    },
+    "intent_ref": {
+      "type": "string",
+      "required": false
+    },
+    "requested_by": {
+      "type": "string",
+      "required": false
+    },
+    "update_attempts_last_hour": {
+      "type": "int",
+      "required": false
+    },
+    "address_proof_ref": {
+      "type": "string",
+      "required": false
+    },
+    "address_proof_matches": {
+      "type": "bool",
+      "required": false
+    }
+  }
+}

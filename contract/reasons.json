@@ -338,6 +338,366 @@
       "reason": "MOBILE_UPDATE_HOURLY_LIMIT_EXCEEDED",
       "verdict": "DENY",
       "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-INQUIRY",
+      "reason": "MINI_STATEMENT_DAILY_QUOTA_EXCEEDED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-INQUIRY",
+      "reason": "PROFILE_DETAILS_DAILY_QUOTA_EXCEEDED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-INQUIRY",
+      "reason": "PROFILE_DETAILS_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-INQUIRY",
+      "reason": "PROFILE_DETAILS_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "EMAIL_UPDATE_ATTEMPTS_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "EMAIL_UPDATE_HOURLY_LIMIT_EXCEEDED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "EMAIL_UPDATE_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "EMAIL_UPDATE_INITIATE_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_PROOF_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_UPDATE_ATTEMPTS_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_UPDATE_HOURLY_LIMIT_EXCEEDED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_PROOF_CHECK_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "SEGREGATION_OF_DUTIES",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_UPDATE_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_PROOF_MISMATCH",
+      "verdict": "REFER",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_UPDATE_INITIATE_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "EMAIL_UPDATE_CONFIRM_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "EMAIL_UPDATE_STATUS_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_UPDATE_CONFIRM_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "reason": "ADDRESS_UPDATE_STATUS_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "INVALID_AMOUNT",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "PER_TXN_LIMIT_EXCEEDED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "BENEFICIARY_AGE_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "DAILY_TOTAL_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "DAILY_LIMIT_EXCEEDED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "WAIT_COOLING_PERIOD",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "SEGREGATION_OF_DUTIES",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "FUND_TRANSFER_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "FUND_TRANSFER_APPROVAL_REQUIRED",
+      "verdict": "REFER",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "FUND_TRANSFER_INITIATE_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "PENDING_TRANSFER_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "FUND_TRANSFER_CONFIRM_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "reason": "FUND_TRANSFER_STATUS_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "CHEQUE_BOOK_COUNT_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "CHEQUE_BOOK_MONTHLY_QUOTA_EXCEEDED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "CHEQUE_BOOK_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "CHEQUE_BOOK_REQUEST_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "STOP_CHEQUE_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "STOP_CHEQUE_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "NOMINEE_DETAILS_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "NOMINEE_GUARDIAN_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "NOMINEE_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "NOMINEE_REGISTRATION_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "REQUESTER_NOT_AUTHORISED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "ACCOUNT_FREEZE_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "ACCOUNT_FREEZE_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "FREEZE_REASON_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "SEGREGATION_OF_DUTIES",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "ACCOUNT_UNFREEZE_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "ACCOUNT_UNFREEZE_APPROVAL_REQUIRED",
+      "verdict": "REFER",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "ACCOUNT_UNFREEZE_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "INVALID_AMOUNT",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "INSTRUCTION_LIMIT_EXCEEDED",
+      "verdict": "REJECT",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "STANDING_INSTRUCTION_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "STANDING_INSTRUCTION_APPROVAL_REQUIRED",
+      "verdict": "REFER",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "STANDING_INSTRUCTION_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "PAYOUT_ACCOUNT_CHECK_REQUIRED",
+      "verdict": "NEED_EVIDENCE",
+      "reason_code": "CIP-POL-DENY"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "DEPOSIT_MATURITY_STEP_UP_REQUIRED",
+      "verdict": "STEP_UP",
+      "reason_code": "CIP-POL-TRUST"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "DEPOSIT_PAYOUT_APPROVAL_REQUIRED",
+      "verdict": "REFER",
+      "reason_code": "CIP-POL-LIMIT"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "reason": "DEPOSIT_MATURITY_INSTRUCTION_PERMITTED",
+      "verdict": "ALLOW",
+      "reason_code": ""
     }
   ],
   "literals": [
@@ -425,6 +785,41 @@
       "profile": "BRIDGE-UPI",
       "literal": "GUARDED",
       "kind": "POSTURE"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-INQUIRY",
+      "literal": "OTP_OR_APPROVED_FACTOR",
+      "kind": "OBLIGATION"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "literal": "OTP_OR_APPROVED_FACTOR",
+      "kind": "OBLIGATION"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+      "literal": "REQUIRE_DUAL_CONTROL",
+      "kind": "OBLIGATION"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "literal": "OTP_OR_APPROVED_FACTOR",
+      "kind": "OBLIGATION"
+    },
+    {
+      "profile": "BRIDGE-FUND-TRANSFER",
+      "literal": "REQUIRE_DUAL_CONTROL",
+      "kind": "OBLIGATION"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "literal": "OTP_OR_APPROVED_FACTOR",
+      "kind": "OBLIGATION"
+    },
+    {
+      "profile": "BRIDGE-ACCOUNT-SERVICES",
+      "literal": "REQUIRE_DUAL_CONTROL",
+      "kind": "OBLIGATION"
     }
   ],
   "template_reasons": [

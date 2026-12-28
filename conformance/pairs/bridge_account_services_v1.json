@@ -1,0 +1,253 @@
+{
+  "profile": "BRIDGE-ACCOUNT-SERVICES",
+  "version": "v1",
+  "operation": "CHEQUE-BOOK-REQUEST",
+  "description": "Pair conformance for BRIDGE-ACCOUNT-SERVICES v1: step-up on every service, quotas, evidence and approvals. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "R-ACC-CHQBOOK": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "instruction_max_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "approval_threshold_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "R-ACC-CHQBOOK": 2,
+      "instruction_max_inr": 100000,
+      "approval_threshold_inr": 25000
+    },
+    "l2": {
+      "R-ACC-CHQBOOK": 2,
+      "instruction_max_inr": 100000,
+      "approval_threshold_inr": 25000
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-CHQBOOK": 1,
+          "instruction_max_inr": 50000,
+          "approval_threshold_inr": 10000
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-CHQBOOK": 3,
+          "instruction_max_inr": 50000,
+          "approval_threshold_inr": 10000
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "R-ACC-CHQBOOK": 1,
+          "instruction_max_inr": 50000,
+          "approval_threshold_inr": 10000
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "the first cheque book",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "CHEQUE-BOOK-REQUEST",
+      "facts": {
+        "cheque_books_this_month": 0
+      },
+      "want_result": "STEP_UP",
+      "want_reason": "CHEQUE_BOOK_STEP_UP_REQUIRED"
+    },
+    {
+      "name": "the second cheque book",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "CHEQUE-BOOK-REQUEST",
+      "facts": {
+        "cheque_books_this_month": 1
+      },
+      "want_result": "DENY",
+      "want_reason": "CHEQUE_BOOK_MONTHLY_QUOTA_EXCEEDED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "a cheque stopped after the step-up",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "STOP-CHEQUE",
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "STOP_CHEQUE_PERMITTED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "a minor nominee without a guardian",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "NOMINEE-REGISTRATION",
+      "facts": {
+        "nominee_is_minor": true
+      },
+      "want_result": "NEED_EVIDENCE",
+      "want_reason": "NOMINEE_GUARDIAN_REQUIRED"
+    },
+    {
+      "name": "a freeze asked by a provider",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "ACCOUNT-FREEZE",
+      "facts": {
+        "requester_role": "service_provider"
+      },
+      "want_result": "DENY",
+      "want_reason": "REQUESTER_NOT_AUTHORISED"
+    },
+    {
+      "name": "an unfreeze is referred",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "ACCOUNT-UNFREEZE",
+      "facts": {
+        "requested_by": "cust-1",
+        "requester_role": "staff",
+        "freeze_reason": "LOST_CARD"
+      },
+      "want_result": "REFER",
+      "want_reason": "ACCOUNT_UNFREEZE_APPROVAL_REQUIRED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "and permitted once approved",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "ACCOUNT-UNFREEZE",
+      "facts": {
+        "requested_by": "cust-1",
+        "requester_role": "staff",
+        "freeze_reason": "LOST_CARD"
+      },
+      "want_result": "PERMIT",
+      "want_reason": "ACCOUNT_UNFREEZE_PERMITTED",
+      "completions": [
+        {
+          "obligation_ref": "REQUIRE_DUAL_CONTROL",
+          "completed_by": "mgr-9",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "an instruction above the threshold",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "STANDING-INSTRUCTION-CREATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 10001
+      },
+      "want_result": "REFER",
+      "want_reason": "STANDING_INSTRUCTION_APPROVAL_REQUIRED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "an instruction above the bank's limit",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "STANDING-INSTRUCTION-CREATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 50001
+      },
+      "want_result": "DENY",
+      "want_reason": "INSTRUCTION_LIMIT_EXCEEDED"
+    },
+    {
+      "name": "a payout to another account",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "DEPOSIT-MATURITY-INSTRUCTION",
+      "facts": {
+        "requested_by": "cust-1",
+        "payout_to_own_account": false
+      },
+      "want_result": "REFER",
+      "want_reason": "DEPOSIT_PAYOUT_APPROVAL_REQUIRED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    }
+  ]
+}
