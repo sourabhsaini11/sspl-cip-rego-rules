@@ -1,0 +1,278 @@
+{
+  "profile": "BRIDGE-FUND-TRANSFER",
+  "version": "v1",
+  "operation": "FUND-TRANSFER-INITIATE",
+  "description": "Pair conformance for BRIDGE-FUND-TRANSFER v1: limits, cooling period, step-up and approval. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "per_txn_limit_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "daily_limit_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "cooling_cap_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "approval_threshold_inr": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "cooling_period_minutes": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "per_txn_limit_inr": 500000,
+      "daily_limit_inr": 1000000,
+      "cooling_cap_inr": 50000,
+      "approval_threshold_inr": 200000,
+      "cooling_period_minutes": 1440
+    },
+    "l2": {
+      "per_txn_limit_inr": 500000,
+      "daily_limit_inr": 1000000,
+      "cooling_cap_inr": 50000,
+      "approval_threshold_inr": 200000,
+      "cooling_period_minutes": 1440
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "per_txn_limit_inr": 400000,
+          "daily_limit_inr": 800000,
+          "cooling_cap_inr": 40000,
+          "approval_threshold_inr": 100000,
+          "cooling_period_minutes": 1440
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "per_txn_limit_inr": 500001,
+          "daily_limit_inr": 800000,
+          "cooling_cap_inr": 40000,
+          "approval_threshold_inr": 100000,
+          "cooling_period_minutes": 1440
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "per_txn_limit_inr": 400000,
+          "daily_limit_inr": 800000,
+          "cooling_cap_inr": 40000,
+          "approval_threshold_inr": 100000,
+          "cooling_period_minutes": 1440
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "above the bank's limit",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 400001,
+        "beneficiary_age_minutes": 5000,
+        "daily_transferred_inr": 0
+      },
+      "want_result": "DENY",
+      "want_reason": "PER_TXN_LIMIT_EXCEEDED"
+    },
+    {
+      "name": "above the bank's day",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 1000,
+        "beneficiary_age_minutes": 5000,
+        "daily_transferred_inr": 799001
+      },
+      "want_result": "DENY",
+      "want_reason": "DAILY_LIMIT_EXCEEDED"
+    },
+    {
+      "name": "too much to a new beneficiary",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 40001,
+        "beneficiary_age_minutes": 10,
+        "daily_transferred_inr": 0
+      },
+      "want_result": "DENY",
+      "want_reason": "WAIT_COOLING_PERIOD"
+    },
+    {
+      "name": "the bank is asked for the beneficiary's age",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 5
+      },
+      "want_result": "NEED_EVIDENCE",
+      "want_reason": "BENEFICIARY_AGE_REQUIRED"
+    },
+    {
+      "name": "a step-up",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 5000,
+        "beneficiary_age_minutes": 5000,
+        "daily_transferred_inr": 0
+      },
+      "want_result": "STEP_UP",
+      "want_reason": "FUND_TRANSFER_STEP_UP_REQUIRED"
+    },
+    {
+      "name": "after the step-up",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 100000,
+        "beneficiary_age_minutes": 5000,
+        "daily_transferred_inr": 0
+      },
+      "want_result": "PERMIT",
+      "want_reason": "FUND_TRANSFER_INITIATE_PERMITTED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "above the approval threshold",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 100001,
+        "beneficiary_age_minutes": 5000,
+        "daily_transferred_inr": 0
+      },
+      "want_result": "REFER",
+      "want_reason": "FUND_TRANSFER_APPROVAL_REQUIRED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "once approved",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 100001,
+        "beneficiary_age_minutes": 5000,
+        "daily_transferred_inr": 0
+      },
+      "want_result": "PERMIT",
+      "want_reason": "FUND_TRANSFER_INITIATE_PERMITTED",
+      "completions": [
+        {
+          "obligation_ref": "REQUIRE_DUAL_CONTROL",
+          "completed_by": "mgr-9",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "approved by the requester",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "amount_inr": 100001,
+        "beneficiary_age_minutes": 5000,
+        "daily_transferred_inr": 0
+      },
+      "want_result": "DENY",
+      "want_reason": "SEGREGATION_OF_DUTIES",
+      "completions": [
+        {
+          "obligation_ref": "REQUIRE_DUAL_CONTROL",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "a confirm that would pass the day",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "FUND-TRANSFER-CONFIRM",
+      "facts": {
+        "amount_inr": 1000,
+        "daily_transferred_inr": 799001
+      },
+      "want_result": "DENY",
+      "want_reason": "DAILY_LIMIT_EXCEEDED"
+    }
+  ]
+}

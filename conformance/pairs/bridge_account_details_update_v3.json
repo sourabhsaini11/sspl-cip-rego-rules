@@ -1,0 +1,226 @@
+{
+  "profile": "BRIDGE-ACCOUNT-DETAILS-UPDATE",
+  "version": "v3",
+  "operation": "EMAIL-UPDATE-INITIATE",
+  "description": "Pair conformance for BRIDGE-ACCOUNT-DETAILS-UPDATE v3: evidence, the hourly limits, the step-up and the approval of a mismatched proof. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "mobile_update_hourly_limit": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "contact_update_hourly_limit": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "mobile_update_hourly_limit": 3,
+      "contact_update_hourly_limit": 3
+    },
+    "l2": {
+      "mobile_update_hourly_limit": 3,
+      "contact_update_hourly_limit": 3
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "mobile_update_hourly_limit": 2,
+          "contact_update_hourly_limit": 2
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "mobile_update_hourly_limit": 2,
+          "contact_update_hourly_limit": 4
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "mobile_update_hourly_limit": 2,
+          "contact_update_hourly_limit": 2
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "the bank is asked for the count",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "EMAIL-UPDATE-INITIATE",
+      "facts": {},
+      "want_result": "NEED_EVIDENCE",
+      "want_reason": "EMAIL_UPDATE_ATTEMPTS_REQUIRED"
+    },
+    {
+      "name": "an email update needs a step-up",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "EMAIL-UPDATE-INITIATE",
+      "facts": {
+        "update_attempts_last_hour": 1
+      },
+      "want_result": "STEP_UP",
+      "want_reason": "EMAIL_UPDATE_STEP_UP_REQUIRED"
+    },
+    {
+      "name": "an email update after the step-up",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "EMAIL-UPDATE-INITIATE",
+      "facts": {
+        "update_attempts_last_hour": 1
+      },
+      "want_result": "PERMIT",
+      "want_reason": "EMAIL_UPDATE_INITIATE_PERMITTED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "an email update at the limit",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "EMAIL-UPDATE-INITIATE",
+      "facts": {
+        "update_attempts_last_hour": 2
+      },
+      "want_result": "DENY",
+      "want_reason": "EMAIL_UPDATE_HOURLY_LIMIT_EXCEEDED",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "a mobile update at the limit",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "MOBILE-UPDATE-INITIATE",
+      "facts": {
+        "update_attempts_last_hour": 2
+      },
+      "want_result": "DENY",
+      "want_reason": "MOBILE_UPDATE_HOURLY_LIMIT_EXCEEDED"
+    },
+    {
+      "name": "an address needs a proof",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "ADDRESS-UPDATE-INITIATE",
+      "facts": {
+        "requested_by": "cust-1"
+      },
+      "want_result": "NEED_EVIDENCE",
+      "want_reason": "ADDRESS_PROOF_REQUIRED"
+    },
+    {
+      "name": "a proof that does not match is referred",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "ADDRESS-UPDATE-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "address_proof_ref": "DOC-1",
+        "update_attempts_last_hour": 0,
+        "address_proof_matches": false
+      },
+      "want_result": "REFER",
+      "want_reason": "ADDRESS_PROOF_MISMATCH",
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "and permitted once approved",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "ADDRESS-UPDATE-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "address_proof_ref": "DOC-1",
+        "update_attempts_last_hour": 0,
+        "address_proof_matches": false
+      },
+      "want_result": "PERMIT",
+      "want_reason": "ADDRESS_UPDATE_INITIATE_PERMITTED",
+      "completions": [
+        {
+          "obligation_ref": "REQUIRE_DUAL_CONTROL",
+          "completed_by": "mgr-9",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    },
+    {
+      "name": "but not by the requester",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "ADDRESS-UPDATE-INITIATE",
+      "facts": {
+        "requested_by": "cust-1",
+        "address_proof_ref": "DOC-1",
+        "update_attempts_last_hour": 0,
+        "address_proof_matches": false
+      },
+      "want_result": "DENY",
+      "want_reason": "SEGREGATION_OF_DUTIES",
+      "completions": [
+        {
+          "obligation_ref": "REQUIRE_DUAL_CONTROL",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    }
+  ]
+}

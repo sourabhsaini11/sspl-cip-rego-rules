@@ -1,0 +1,173 @@
+{
+  "profile": "BRIDGE-ACCOUNT-INQUIRY",
+  "version": "v3",
+  "operation": "MINI-STATEMENT",
+  "description": "Pair conformance for BRIDGE-ACCOUNT-INQUIRY v3: the daily quotas, and the step-up before profile details. Dummy values for the test, not SSPL-approved limits.",
+  "configuration": {
+    "schema": {
+      "ref": "PAIRTEST",
+      "fields": {
+        "R-ACC-BAL-DAILY": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "R-ACC-READ-DAILY": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        },
+        "R-ACC-MINI-DAILY": {
+          "override": "BANK_NARROW_ONLY",
+          "type": "int"
+        }
+      }
+    },
+    "l1": {
+      "R-ACC-BAL-DAILY": 5,
+      "R-ACC-READ-DAILY": 10,
+      "R-ACC-MINI-DAILY": 5
+    },
+    "l2": {
+      "R-ACC-BAL-DAILY": 5,
+      "R-ACC-READ-DAILY": 10,
+      "R-ACC-MINI-DAILY": 5
+    },
+    "cases": [
+      {
+        "name": "the bank's proposal is accepted",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 4,
+          "R-ACC-READ-DAILY": 8,
+          "R-ACC-MINI-DAILY": 3
+        },
+        "want_valid": true
+      },
+      {
+        "name": "a bank value wider than it inherits is refused",
+        "bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 4,
+          "R-ACC-READ-DAILY": 8,
+          "R-ACC-MINI-DAILY": 6
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "WIDENS_INHERITED_VALUE"
+        ]
+      },
+      {
+        "name": "another bank's configuration cannot be proposed",
+        "bank": "KGB002",
+        "proposal_bank": "KGB001",
+        "values": {
+          "R-ACC-BAL-DAILY": 4,
+          "R-ACC-READ-DAILY": 8,
+          "R-ACC-MINI-DAILY": 3
+        },
+        "want_valid": false,
+        "want_reasons": [
+          "TENANCY_MISMATCH"
+        ]
+      }
+    ]
+  },
+  "runtime": [
+    {
+      "name": "the last statement within the quota",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "MINI-STATEMENT",
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "MINI_STATEMENT_PERMITTED",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 2
+      }
+    },
+    {
+      "name": "a statement at the quota",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "MINI-STATEMENT",
+      "facts": {},
+      "want_result": "DENY",
+      "want_reason": "MINI_STATEMENT_DAILY_QUOTA_EXCEEDED",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 3
+      }
+    },
+    {
+      "name": "a balance at the quota",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "BALANCE-ENQUIRY-E2E",
+      "facts": {},
+      "want_result": "DENY",
+      "want_reason": "BALANCE_DAILY_QUOTA_EXCEEDED",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 4
+      }
+    },
+    {
+      "name": "account details at the quota",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "ACCOUNT-DETAILS",
+      "facts": {},
+      "want_result": "DENY",
+      "want_reason": "ACCOUNT_DETAILS_DAILY_QUOTA_EXCEEDED",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 8
+      }
+    },
+    {
+      "name": "profile details need a step-up",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "PROFILE-DETAILS",
+      "facts": {},
+      "want_result": "STEP_UP",
+      "want_reason": "PROFILE_DETAILS_STEP_UP_REQUIRED",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 0
+      }
+    },
+    {
+      "name": "profile details after the step-up",
+      "values_from": "the bank's proposal is accepted",
+      "posture": {
+        "operating": "NORMAL"
+      },
+      "operation": "PROFILE-DETAILS",
+      "facts": {},
+      "want_result": "PERMIT",
+      "want_reason": "PROFILE_DETAILS_PERMITTED",
+      "live": {
+        "found": true,
+        "daily_drawn_inr": 0
+      },
+      "completions": [
+        {
+          "obligation_ref": "OTP_OR_APPROVED_FACTOR",
+          "completed_by": "cust-1",
+          "completed_at": "2026-12-28T11:29:00+05:30"
+        }
+      ]
+    }
+  ]
+}

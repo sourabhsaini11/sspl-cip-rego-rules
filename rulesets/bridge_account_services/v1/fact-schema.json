@@ -1,0 +1,49 @@
+{
+  "fields": {
+    "channel": {
+      "type": "string",
+      "required": false
+    },
+    "intent_ref": {
+      "type": "string",
+      "required": false
+    },
+    "requested_by": {
+      "type": "string",
+      "required": false
+    },
+    "requester_role": {
+      "type": "enum",
+      "required": false,
+      "enum": [
+        "customer",
+        "staff",
+        "service_provider"
+      ]
+    },
+    "cheque_books_this_month": {
+      "type": "int",
+      "required": false
+    },
+    "nominee_is_minor": {
+      "type": "bool",
+      "required": false
+    },
+    "guardian_named": {
+      "type": "bool",
+      "required": false
+    },
+    "freeze_reason": {
+      "type": "string",
+      "required": false
+    },
+    "amount_inr": {
+      "type": "int",
+      "required": false
+    },
+    "payout_to_own_account": {
+      "type": "bool",
+      "required": false
+    }
+  }
+}

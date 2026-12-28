@@ -1,0 +1,12 @@
+{
+  "fields": {
+    "channel": {
+      "type": "string",
+      "required": false
+    },
+    "intent_ref": {
+      "type": "string",
+      "required": false
+    }
+  }
+}

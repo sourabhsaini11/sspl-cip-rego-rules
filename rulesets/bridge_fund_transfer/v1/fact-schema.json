@@ -1,0 +1,28 @@
+{
+  "fields": {
+    "channel": {
+      "type": "string",
+      "required": false
+    },
+    "intent_ref": {
+      "type": "string",
+      "required": false
+    },
+    "requested_by": {
+      "type": "string",
+      "required": false
+    },
+    "amount_inr": {
+      "type": "int",
+      "required": false
+    },
+    "beneficiary_age_minutes": {
+      "type": "int",
+      "required": false
+    },
+    "daily_transferred_inr": {
+      "type": "int",
+      "required": false
+    }
+  }
+}
