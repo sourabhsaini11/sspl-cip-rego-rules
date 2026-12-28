@@ -14,7 +14,19 @@
 # limit is in input.values. NEED_EVIDENCE names the fact in details.fact: the bank adapter supplies it from the bank's
 # records, or the customer does. STEP_UP and REFER are lifted only by a completion the PDS has verified
 # (docs/rules-contract.md, section 4.4 in the PDS). Input contract: v1. Nothing here reads input.ctx.bank_id.
+#
+# DEV DEMO ONLY: the Definition Catalogue has no rule for standing instructions or approvals, so no profile can publish
+# these limits and demo_limits below stands in. The rules-check allows these numbers in this one ruleset
+# (devOnlyLiterals). Do not promote this version while they are here: a limit belongs in the bank's signed state, and a
+# published one already wins.
 package cip.pde.bridge_account_services.v1
+
+demo_limits := {
+	"instruction_max_inr": 100000,
+	"approval_threshold_inr": 25000,
+}
+
+limit(name) := object.get(input.values, name, demo_limits[name])
 
 whole_number(x) if {
 	is_number(x)
@@ -60,7 +72,7 @@ needs_approval if input.ctx.operation == "ACCOUNT-UNFREEZE"
 
 needs_approval if {
 	input.ctx.operation == "STANDING-INSTRUCTION-CREATE"
-	input.facts.amount_inr > input.values.approval_threshold_inr
+	input.facts.amount_inr > limit("approval_threshold_inr")
 }
 
 needs_approval if {
@@ -90,13 +102,15 @@ cheque_book_request := {
 	"reason": "CHEQUE_BOOK_MONTHLY_QUOTA_EXCEEDED",
 	"reason_code": "CIP-POL-LIMIT",
 } if input.facts.cheque_books_this_month + 1 > input.values["R-ACC-CHQBOOK"]
- else := {
+
+else := {
 	"result": "STEP_UP",
 	"reason": "CHEQUE_BOOK_STEP_UP_REQUIRED",
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "PERMIT",
 	"reason": "CHEQUE_BOOK_REQUEST_PERMITTED",
 }
@@ -146,7 +160,8 @@ nominee_registration := {
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "PERMIT",
 	"reason": "NOMINEE_REGISTRATION_PERMITTED",
 }
@@ -172,7 +187,8 @@ account_freeze := {
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "PERMIT",
 	"reason": "ACCOUNT_FREEZE_PERMITTED",
 }
@@ -199,24 +215,28 @@ account_unfreeze := {
 	"reason_code": "CIP-POL-DENY",
 	"details": {"fact": "freeze_reason"},
 } if not "freeze_reason" in object.keys(input.facts)
- else := {
+
+else := {
 	"result": "DENY",
 	"reason": "SEGREGATION_OF_DUTIES",
 	"reason_code": "CIP-POL-TRUST",
 } if self_approved
- else := {
+
+else := {
 	"result": "STEP_UP",
 	"reason": "ACCOUNT_UNFREEZE_STEP_UP_REQUIRED",
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "REFER",
 	"reason": "ACCOUNT_UNFREEZE_APPROVAL_REQUIRED",
 	"reason_code": "CIP-POL-LIMIT",
 	"obligation_refs": ["REQUIRE_DUAL_CONTROL"],
 } if not approved
- else := {
+
+else := {
 	"result": "PERMIT",
 	"reason": "ACCOUNT_UNFREEZE_PERMITTED",
 }
@@ -229,8 +249,8 @@ decision := standing_instruction_create if {
 standing_instruction_create_ok if {
 	is_string(input.facts.requested_by)
 	whole_number(input.facts.amount_inr)
-	count_ok(input.values.instruction_max_inr)
-	count_ok(input.values.approval_threshold_inr)
+	count_ok(limit("instruction_max_inr"))
+	count_ok(limit("approval_threshold_inr"))
 }
 
 standing_instruction_create := {
@@ -243,19 +263,22 @@ standing_instruction_create := {
 	"result": "DENY",
 	"reason": "INSTRUCTION_LIMIT_EXCEEDED",
 	"reason_code": "CIP-POL-LIMIT",
-} if input.facts.amount_inr > input.values.instruction_max_inr
- else := {
+} if input.facts.amount_inr > limit("instruction_max_inr")
+
+else := {
 	"result": "DENY",
 	"reason": "SEGREGATION_OF_DUTIES",
 	"reason_code": "CIP-POL-TRUST",
 } if self_approved
- else := {
+
+else := {
 	"result": "STEP_UP",
 	"reason": "STANDING_INSTRUCTION_STEP_UP_REQUIRED",
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "REFER",
 	"reason": "STANDING_INSTRUCTION_APPROVAL_REQUIRED",
 	"reason_code": "CIP-POL-LIMIT",
@@ -290,13 +313,15 @@ deposit_maturity_instruction := {
 	"reason": "SEGREGATION_OF_DUTIES",
 	"reason_code": "CIP-POL-TRUST",
 } if self_approved
- else := {
+
+else := {
 	"result": "STEP_UP",
 	"reason": "DEPOSIT_MATURITY_STEP_UP_REQUIRED",
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "REFER",
 	"reason": "DEPOSIT_PAYOUT_APPROVAL_REQUIRED",
 	"reason_code": "CIP-POL-LIMIT",

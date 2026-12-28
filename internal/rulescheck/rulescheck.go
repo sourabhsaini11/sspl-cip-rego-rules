@@ -48,10 +48,14 @@ var (
 	// devOnlyLiterals are numbers ONE named ruleset may contain on top of allowedLiterals. TEMPORARY, dev test only:
 	// BRIDGE-BALANCE-ENQUIRY-E2E v2 has its night window at 15:00 to 15:50 so the night rule can be exercised in the afternoon.
 	// BRIDGE-ACCOUNT-DETAILS-UPDATE v2 has a stand-in hourly limit of 2 for the NEED_EVIDENCE demo, until a profile publishes
-	// mobile_update_hourly_limit. Every other ruleset is still held to allowedLiterals. Remove each entry with its stand-in.
+	// mobile_update_hourly_limit. The runtime journeys
+	// (demo_limits in three rulesets) stand in for limits the Definition Catalogue has no rule for. Every other ruleset is still held to allowedLiterals. Remove each entry with its stand-in.
 	devOnlyLiterals = map[string]map[string]bool{
 		"bridge_balance_enquiry_e2e/v2":    {"15": true, "50": true},
 		"bridge_account_details_update/v2": {"2": true},
+		"bridge_account_details_update/v3": {"2": true},
+		"bridge_fund_transfer/v1":          {"1440": true, "200000": true},
+		"bridge_account_services/v1":       {"100000": true, "25000": true},
 	}
 
 	factTypes = map[string]bool{"string": true, "int": true, "bool": true, "enum": true}

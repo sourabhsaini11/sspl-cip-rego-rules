@@ -12,7 +12,19 @@
 # limit is in input.values. NEED_EVIDENCE names the fact in details.fact: the bank adapter supplies it from the bank's
 # records, or the customer does. STEP_UP and REFER are lifted only by a completion the PDS has verified
 # (docs/rules-contract.md, section 4.4 in the PDS). Input contract: v1. Nothing here reads input.ctx.bank_id.
+#
+# DEV DEMO ONLY: the Definition Catalogue has no rule for contact updates, so no profile can publish these limits and
+# demo_limits below stands in. The rules-check allows these numbers in this one ruleset (devOnlyLiterals). Do not
+# promote this version while they are here: a limit belongs in the bank's signed state, and a published one already
+# wins.
 package cip.pde.bridge_account_details_update.v3
+
+demo_limits := {
+	"mobile_update_hourly_limit": 2,
+	"contact_update_hourly_limit": 2,
+}
+
+limit(name) := object.get(input.values, name, demo_limits[name])
 
 whole_number(x) if {
 	is_number(x)
@@ -62,7 +74,7 @@ decision := mobile_update_initiate if {
 }
 
 mobile_update_initiate_ok if {
-	count_ok(input.values.mobile_update_hourly_limit)
+	count_ok(limit("mobile_update_hourly_limit"))
 	count_ok(object.get(input.facts, "update_attempts_last_hour", 0))
 }
 
@@ -77,8 +89,9 @@ mobile_update_initiate := {
 	"result": "DENY",
 	"reason": "MOBILE_UPDATE_HOURLY_LIMIT_EXCEEDED",
 	"reason_code": "CIP-POL-LIMIT",
-} if input.facts.update_attempts_last_hour + 1 > input.values.mobile_update_hourly_limit
- else := {
+} if input.facts.update_attempts_last_hour + 1 > limit("mobile_update_hourly_limit")
+
+else := {
 	"result": "PERMIT",
 	"reason": "MOBILE_UPDATE_INITIATE_PERMITTED",
 }
@@ -89,7 +102,7 @@ decision := email_update_initiate if {
 }
 
 email_update_initiate_ok if {
-	count_ok(input.values.contact_update_hourly_limit)
+	count_ok(limit("contact_update_hourly_limit"))
 	count_ok(object.get(input.facts, "update_attempts_last_hour", 0))
 }
 
@@ -104,14 +117,16 @@ email_update_initiate := {
 	"result": "DENY",
 	"reason": "EMAIL_UPDATE_HOURLY_LIMIT_EXCEEDED",
 	"reason_code": "CIP-POL-LIMIT",
-} if input.facts.update_attempts_last_hour + 1 > input.values.contact_update_hourly_limit
- else := {
+} if input.facts.update_attempts_last_hour + 1 > limit("contact_update_hourly_limit")
+
+else := {
 	"result": "STEP_UP",
 	"reason": "EMAIL_UPDATE_STEP_UP_REQUIRED",
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "PERMIT",
 	"reason": "EMAIL_UPDATE_INITIATE_PERMITTED",
 }
@@ -123,7 +138,7 @@ decision := address_update_initiate if {
 
 address_update_initiate_ok if {
 	is_string(input.facts.requested_by)
-	count_ok(input.values.contact_update_hourly_limit)
+	count_ok(limit("contact_update_hourly_limit"))
 	count_ok(object.get(input.facts, "update_attempts_last_hour", 0))
 	bool_if_sent("address_proof_matches")
 }
@@ -141,29 +156,34 @@ address_update_initiate := {
 	"reason_code": "CIP-POL-DENY",
 	"details": {"fact": "update_attempts_last_hour"},
 } if not "update_attempts_last_hour" in object.keys(input.facts)
- else := {
+
+else := {
 	"result": "DENY",
 	"reason": "ADDRESS_UPDATE_HOURLY_LIMIT_EXCEEDED",
 	"reason_code": "CIP-POL-LIMIT",
-} if input.facts.update_attempts_last_hour + 1 > input.values.contact_update_hourly_limit
- else := {
+} if input.facts.update_attempts_last_hour + 1 > limit("contact_update_hourly_limit")
+
+else := {
 	"result": "NEED_EVIDENCE",
 	"reason": "ADDRESS_PROOF_CHECK_REQUIRED",
 	"reason_code": "CIP-POL-DENY",
 	"details": {"fact": "address_proof_matches"},
 } if not "address_proof_matches" in object.keys(input.facts)
- else := {
+
+else := {
 	"result": "DENY",
 	"reason": "SEGREGATION_OF_DUTIES",
 	"reason_code": "CIP-POL-TRUST",
 } if self_approved
- else := {
+
+else := {
 	"result": "STEP_UP",
 	"reason": "ADDRESS_UPDATE_STEP_UP_REQUIRED",
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "REFER",
 	"reason": "ADDRESS_PROOF_MISMATCH",
 	"reason_code": "CIP-POL-LIMIT",
