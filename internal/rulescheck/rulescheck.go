@@ -54,7 +54,7 @@ var (
 		"bridge_balance_enquiry_e2e/v2":    {"15": true, "50": true},
 		"bridge_account_details_update/v2": {"2": true},
 		"bridge_account_details_update/v3": {"2": true},
-		"bridge_fund_transfer/v1":          {"1440": true, "200000": true},
+		"bridge_funds_transfer/v1":         {"1440": true, "200000": true},
 		"bridge_account_services/v1":       {"100000": true, "25000": true},
 	}
 

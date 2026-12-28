@@ -153,10 +153,10 @@
       "risk_class": "CONSEQUENTIAL"
     },
     {
-      "profile": "BRIDGE-FUND-TRANSFER",
+      "profile": "BRIDGE-FUNDS-TRANSFER",
       "version": "v1",
-      "package": "cip.pde.bridge_fund_transfer.v1",
-      "path": "bridge_fund_transfer/v1",
+      "package": "cip.pde.bridge_funds_transfer.v1",
+      "path": "bridge_funds_transfer/v1",
       "risk_class": "CONSEQUENTIAL"
     },
     {
