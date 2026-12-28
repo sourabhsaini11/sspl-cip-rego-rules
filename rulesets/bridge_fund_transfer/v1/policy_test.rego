@@ -5,7 +5,7 @@ import data.cip.pde.bridge_fund_transfer.v1 as rules
 base := {
 	"ctx": {"bank_id": "NILGIRI001", "profile": "BRIDGE-FUND-TRANSFER", "operation": "", "now": "2026-12-28T11:30:00+05:30", "tz": "Asia/Kolkata", "completions": [], "prior_result": ""},
 	"facts": {},
-	"values": {"per_txn_limit_inr": 500000, "daily_limit_inr": 1000000, "approval_threshold_inr": 200000, "cooling_period_minutes": 1440, "cooling_cap_inr": 50000},
+	"values": {"R-PAY-IMPS-MAX": 500000, "R-PAY-DAILY-AMOUNT": 1000000, "approval_threshold_inr": 200000, "cooling_period_minutes": 1440, "R-PAY-BENE-COOLING": 50000},
 	"posture": {"operating": "NORMAL", "valid": true},
 	"live": {"daily_drawn_inr": 0, "found": false},
 	"customer": "",
@@ -98,10 +98,25 @@ test_transfer_a_prior_refer_never_replaces_the_step_up if {
 	is(object.union(req("FUND-TRANSFER-INITIATE", {"requested_by": "cust-1", "amount_inr": 5000, "beneficiary_age_minutes": 5000, "daily_transferred_inr": 0}), {"ctx": {"prior_result": "REFER"}}), "STEP_UP", "FUND_TRANSFER_STEP_UP_REQUIRED")
 }
 
-test_initiate_without_a_limit_has_no_decision if {
-	every k in ["per_txn_limit_inr", "daily_limit_inr", "cooling_period_minutes", "cooling_cap_inr", "approval_threshold_inr"] {
-		undefined_for(json.remove(with_done(req("FUND-TRANSFER-INITIATE", {"requested_by": "cust-1", "amount_inr": 5000, "beneficiary_age_minutes": 5000, "daily_transferred_inr": 0}), otp), [concat("/", ["values", k])]))
+test_initiate_without_a_catalogue_limit_has_no_decision if {
+	r := with_done(req("FUND-TRANSFER-INITIATE", {"requested_by": "cust-1", "amount_inr": 5000, "beneficiary_age_minutes": 5000, "daily_transferred_inr": 0}), otp)
+	every k in ["R-PAY-IMPS-MAX", "R-PAY-DAILY-AMOUNT", "R-PAY-BENE-COOLING"] {
+		undefined_for(json.remove(r, [concat("/", ["values", k])]))
 	}
+}
+
+unset(r) := json.remove(r, ["values/approval_threshold_inr", "values/cooling_period_minutes"])
+
+transfer(amount, age) := with_done(req("FUND-TRANSFER-INITIATE", {"requested_by": "cust-1", "amount_inr": amount, "beneficiary_age_minutes": age, "daily_transferred_inr": 0}), otp)
+
+test_the_demo_limits_stand_in_only_when_nothing_is_published if {
+	is(unset(transfer(200000, 5000)), "PERMIT", "FUND_TRANSFER_INITIATE_PERMITTED")
+	is(unset(transfer(200001, 5000)), "REFER", "FUND_TRANSFER_APPROVAL_REQUIRED")
+	is(unset(transfer(50001, 1439)), "DENY", "WAIT_COOLING_PERIOD")
+	is(unset(transfer(50001, 1440)), "PERMIT", "FUND_TRANSFER_INITIATE_PERMITTED")
+	is(object.union(transfer(1001, 5000), {"values": {"approval_threshold_inr": 1000}}), "REFER", "FUND_TRANSFER_APPROVAL_REQUIRED")
+	undefined_for(object.union(transfer(5, 5000), {"values": {"approval_threshold_inr": null}}))
+	undefined_for(object.union(transfer(5, 5000), {"values": {"cooling_period_minutes": "1"}}))
 }
 
 test_confirm if {
@@ -111,7 +126,7 @@ test_confirm if {
 	is(req("FUND-TRANSFER-CONFIRM", {"amount_inr": 1000, "daily_transferred_inr": 999001}), "DENY", "DAILY_LIMIT_EXCEEDED")
 	undefined_for(req("FUND-TRANSFER-CONFIRM", {"amount_inr": -1, "daily_transferred_inr": 0}))
 	undefined_for(req("FUND-TRANSFER-CONFIRM", {"amount_inr": 5, "daily_transferred_inr": -1}))
-	undefined_for(json.remove(req("FUND-TRANSFER-CONFIRM", {"amount_inr": 5, "daily_transferred_inr": 0}), ["values/daily_limit_inr"]))
+	undefined_for(json.remove(req("FUND-TRANSFER-CONFIRM", {"amount_inr": 5, "daily_transferred_inr": 0}), ["values/R-PAY-DAILY-AMOUNT"]))
 }
 
 test_status if {

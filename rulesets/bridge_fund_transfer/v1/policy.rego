@@ -1,7 +1,7 @@
 # BRIDGE-FUND-TRANSFER ruleset v1 - a customer's transfer to a beneficiary.
 #
 #   FUND-TRANSFER-INITIATE  the per-transfer limit; the bank's facts (age of the beneficiary, amount already transferred today);
-#                           the daily limit; the cooling period of a new beneficiary, in which only cooling_cap_inr may go out;
+#                           the daily limit; the cooling period of a new beneficiary, in which only R-PAY-BENE-COOLING may go out;
 #                           STEP_UP; and REFER above approval_threshold_inr.
 #   FUND-TRANSFER-CONFIRM   the daily limit again: other transfers may have gone out since.
 #   FUND-TRANSFER-STATUS    permitted.
@@ -12,7 +12,19 @@
 # limit is in input.values. NEED_EVIDENCE names the fact in details.fact: the bank adapter supplies it from the bank's
 # records, or the customer does. STEP_UP and REFER are lifted only by a completion the PDS has verified
 # (docs/rules-contract.md, section 4.4 in the PDS). Input contract: v1. Nothing here reads input.ctx.bank_id.
+#
+# DEV DEMO ONLY: the Definition Catalogue has no rule for an approval threshold or the length of the cooling period, so
+# no profile can publish them and demo_limits below stands in. The rules-check allows these numbers in this one ruleset
+# (devOnlyLiterals). Do not promote this version while they are here: a limit belongs in the bank's signed state, and a
+# published one already wins.
 package cip.pde.bridge_fund_transfer.v1
+
+demo_limits := {
+	"cooling_period_minutes": 1440,
+	"approval_threshold_inr": 200000,
+}
+
+limit(name) := object.get(input.values, name, demo_limits[name])
 
 whole_number(x) if {
 	is_number(x)
@@ -50,7 +62,7 @@ stepped_up if {
 	needs_approval
 }
 
-needs_approval if input.facts.amount_inr > input.values.approval_threshold_inr
+needs_approval if input.facts.amount_inr > limit("approval_threshold_inr")
 
 decision := fund_transfer_initiate if {
 	input.ctx.operation == "FUND-TRANSFER-INITIATE"
@@ -60,11 +72,11 @@ decision := fund_transfer_initiate if {
 fund_transfer_initiate_ok if {
 	is_string(input.facts.requested_by)
 	whole_number(input.facts.amount_inr)
-	count_ok(input.values.per_txn_limit_inr)
-	count_ok(input.values.daily_limit_inr)
-	count_ok(input.values.cooling_period_minutes)
-	count_ok(input.values.cooling_cap_inr)
-	count_ok(input.values.approval_threshold_inr)
+	count_ok(input.values["R-PAY-IMPS-MAX"])
+	count_ok(input.values["R-PAY-DAILY-AMOUNT"])
+	count_ok(limit("cooling_period_minutes"))
+	count_ok(input.values["R-PAY-BENE-COOLING"])
+	count_ok(limit("approval_threshold_inr"))
 	count_ok(object.get(input.facts, "beneficiary_age_minutes", 0))
 	count_ok(object.get(input.facts, "daily_transferred_inr", 0))
 }
@@ -79,43 +91,49 @@ fund_transfer_initiate := {
 	"result": "DENY",
 	"reason": "PER_TXN_LIMIT_EXCEEDED",
 	"reason_code": "CIP-POL-LIMIT",
-} if input.facts.amount_inr > input.values.per_txn_limit_inr
- else := {
+} if input.facts.amount_inr > input.values["R-PAY-IMPS-MAX"]
+
+else := {
 	"result": "NEED_EVIDENCE",
 	"reason": "BENEFICIARY_AGE_REQUIRED",
 	"reason_code": "CIP-POL-DENY",
 	"details": {"fact": "beneficiary_age_minutes"},
 } if not "beneficiary_age_minutes" in object.keys(input.facts)
- else := {
+
+else := {
 	"result": "NEED_EVIDENCE",
 	"reason": "DAILY_TOTAL_REQUIRED",
 	"reason_code": "CIP-POL-DENY",
 	"details": {"fact": "daily_transferred_inr"},
 } if not "daily_transferred_inr" in object.keys(input.facts)
- else := {
+
+else := {
 	"result": "DENY",
 	"reason": "DAILY_LIMIT_EXCEEDED",
 	"reason_code": "CIP-POL-LIMIT",
-} if input.facts.daily_transferred_inr + input.facts.amount_inr > input.values.daily_limit_inr
- else := {
+} if input.facts.daily_transferred_inr + input.facts.amount_inr > input.values["R-PAY-DAILY-AMOUNT"]
+
+else := {
 	"result": "DENY",
 	"reason": "WAIT_COOLING_PERIOD",
 	"reason_code": "CIP-POL-LIMIT",
 } if {
-	input.facts.beneficiary_age_minutes < input.values.cooling_period_minutes
-	input.facts.amount_inr > input.values.cooling_cap_inr
+	input.facts.beneficiary_age_minutes < limit("cooling_period_minutes")
+	input.facts.amount_inr > input.values["R-PAY-BENE-COOLING"]
 } else := {
 	"result": "DENY",
 	"reason": "SEGREGATION_OF_DUTIES",
 	"reason_code": "CIP-POL-TRUST",
 } if self_approved
- else := {
+
+else := {
 	"result": "STEP_UP",
 	"reason": "FUND_TRANSFER_STEP_UP_REQUIRED",
 	"reason_code": "CIP-POL-TRUST",
 	"obligation_refs": ["OTP_OR_APPROVED_FACTOR"],
 } if not stepped_up
- else := {
+
+else := {
 	"result": "REFER",
 	"reason": "FUND_TRANSFER_APPROVAL_REQUIRED",
 	"reason_code": "CIP-POL-LIMIT",
@@ -134,7 +152,7 @@ decision := fund_transfer_confirm if {
 }
 
 fund_transfer_confirm_ok if {
-	count_ok(input.values.daily_limit_inr)
+	count_ok(input.values["R-PAY-DAILY-AMOUNT"])
 	count_ok(object.get(input.facts, "amount_inr", 0))
 	count_ok(object.get(input.facts, "daily_transferred_inr", 0))
 }
@@ -152,12 +170,14 @@ fund_transfer_confirm := {
 	"reason_code": "CIP-POL-DENY",
 	"details": {"fact": "daily_transferred_inr"},
 } if not "daily_transferred_inr" in object.keys(input.facts)
- else := {
+
+else := {
 	"result": "DENY",
 	"reason": "DAILY_LIMIT_EXCEEDED",
 	"reason_code": "CIP-POL-LIMIT",
-} if input.facts.daily_transferred_inr + input.facts.amount_inr > input.values.daily_limit_inr
- else := {
+} if input.facts.daily_transferred_inr + input.facts.amount_inr > input.values["R-PAY-DAILY-AMOUNT"]
+
+else := {
 	"result": "PERMIT",
 	"reason": "FUND_TRANSFER_CONFIRM_PERMITTED",
 }

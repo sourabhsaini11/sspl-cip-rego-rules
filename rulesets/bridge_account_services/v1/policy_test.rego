@@ -112,8 +112,6 @@ test_standing_instruction if {
 	is(with_done(req("STANDING-INSTRUCTION-CREATE", {"requested_by": "cust-1", "amount_inr": 100000}), otp), "REFER", "STANDING_INSTRUCTION_APPROVAL_REQUIRED")
 	is(with_done(req("STANDING-INSTRUCTION-CREATE", {"requested_by": "cust-1", "amount_inr": 100001}), otp), "DENY", "INSTRUCTION_LIMIT_EXCEEDED")
 	undefined_for(req("STANDING-INSTRUCTION-CREATE", {"requested_by": "cust-1", "amount_inr": "1"}))
-	undefined_for(json.remove(req("STANDING-INSTRUCTION-CREATE", {"requested_by": "cust-1", "amount_inr": 5}), ["values/instruction_max_inr"]))
-	undefined_for(json.remove(req("STANDING-INSTRUCTION-CREATE", {"requested_by": "cust-1", "amount_inr": 5}), ["values/approval_threshold_inr"]))
 }
 
 test_instruction_step_up_then_approval if {
@@ -171,4 +169,21 @@ test_deposit_asked_again_before_the_approval_is_still_referred if {
 
 test_deposit_a_prior_refer_never_replaces_the_step_up if {
 	is(object.union(req("DEPOSIT-MATURITY-INSTRUCTION", {"requested_by": "cust-1", "payout_to_own_account": true}), {"ctx": {"prior_result": "REFER"}}), "STEP_UP", "DEPOSIT_MATURITY_STEP_UP_REQUIRED")
+}
+
+test_the_demo_limits_stand_in_only_when_nothing_is_published if {
+	ask(25000, {}) == "PERMIT"
+	ask(25001, {}) == "REFER"
+	ask(100000, {}) == "REFER"
+	ask(100001, {}) == "DENY"
+	ask(1001, {"approval_threshold_inr": 1000}) == "REFER"
+	ask(1001, {"instruction_max_inr": 1000}) == "DENY"
+	not ask(5, {"approval_threshold_inr": null})
+	not ask(5, {"instruction_max_inr": "1"})
+}
+
+ask(amount, values) := d.result if {
+	r := with_done(req("STANDING-INSTRUCTION-CREATE", {"requested_by": "cust-1", "amount_inr": amount}), otp)
+	unset := json.remove(r, ["values/approval_threshold_inr", "values/instruction_max_inr"])
+	d := rules.decision with input as object.union(unset, {"values": values})
 }

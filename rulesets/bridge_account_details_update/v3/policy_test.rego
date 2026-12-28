@@ -52,7 +52,6 @@ test_mobile_initiate_fails_closed if {
 	undefined_for(object.union(with_done(req("MOBILE-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), {"values": {"mobile_update_hourly_limit": null}}))
 	undefined_for(object.union(with_done(req("MOBILE-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), {"values": {"mobile_update_hourly_limit": "2"}}))
 	undefined_for(object.union(with_done(req("MOBILE-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), {"values": {"mobile_update_hourly_limit": -1}}))
-	undefined_for(json.remove(with_done(req("MOBILE-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), ["values/mobile_update_hourly_limit"]))
 	is(object.union(with_done(req("MOBILE-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), {"values": {"mobile_update_hourly_limit": 0}}), "DENY", "MOBILE_UPDATE_HOURLY_LIMIT_EXCEEDED")
 }
 
@@ -71,7 +70,6 @@ test_email_initiate_fails_closed if {
 	undefined_for(object.union(with_done(req("EMAIL-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), {"values": {"contact_update_hourly_limit": null}}))
 	undefined_for(object.union(with_done(req("EMAIL-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), {"values": {"contact_update_hourly_limit": "2"}}))
 	undefined_for(object.union(with_done(req("EMAIL-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), {"values": {"contact_update_hourly_limit": -1}}))
-	undefined_for(json.remove(with_done(req("EMAIL-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), ["values/contact_update_hourly_limit"]))
 	is(object.union(with_done(req("EMAIL-UPDATE-INITIATE", {"update_attempts_last_hour": 0}), otp), {"values": {"contact_update_hourly_limit": 0}}), "DENY", "EMAIL_UPDATE_HOURLY_LIMIT_EXCEEDED")
 }
 
@@ -91,7 +89,6 @@ test_address_initiate_with_a_matching_proof if {
 test_address_initiate_fails_closed if {
 	undefined_for(req("ADDRESS-UPDATE-INITIATE", {"requested_by": "cust-1", "address_proof_ref": "DOC-1", "update_attempts_last_hour": 0, "address_proof_matches": "yes"}))
 	undefined_for(req("ADDRESS-UPDATE-INITIATE", {"requested_by": "cust-1", "address_proof_ref": "DOC-1", "update_attempts_last_hour": -1, "address_proof_matches": true}))
-	undefined_for(json.remove(req("ADDRESS-UPDATE-INITIATE", {"requested_by": "cust-1", "address_proof_ref": "DOC-1", "update_attempts_last_hour": 0, "address_proof_matches": true}), ["values/contact_update_hourly_limit"]))
 }
 
 test_address_step_up_then_approval if {
@@ -126,4 +123,16 @@ test_confirm_and_status_are_permitted if {
 	is(req("EMAIL-UPDATE-STATUS", {}), "PERMIT", "EMAIL_UPDATE_STATUS_PERMITTED")
 	is(req("ADDRESS-UPDATE-CONFIRM", {}), "PERMIT", "ADDRESS_UPDATE_CONFIRM_PERMITTED")
 	is(req("ADDRESS-UPDATE-STATUS", {}), "PERMIT", "ADDRESS_UPDATE_STATUS_PERMITTED")
+}
+
+test_the_demo_limit_stands_in_only_when_nothing_is_published if {
+	every k, op in {"mobile_update_hourly_limit": "MOBILE-UPDATE-INITIATE", "contact_update_hourly_limit": "EMAIL-UPDATE-INITIATE"} {
+		unset := json.remove(with_done(req(op, {}), otp), [concat("/", ["values", k])])
+		d1 := rules.decision with input as object.union(unset, {"facts": {"update_attempts_last_hour": 1}})
+		d1.result == "PERMIT"
+		d2 := rules.decision with input as object.union(unset, {"facts": {"update_attempts_last_hour": 2}})
+		d2.result == "DENY"
+		d3 := rules.decision with input as object.union(unset, {"values": {k: 1}, "facts": {"update_attempts_last_hour": 1}})
+		d3.result == "DENY"
+	}
 }

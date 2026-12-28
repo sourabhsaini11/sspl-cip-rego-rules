@@ -7,15 +7,15 @@
     "schema": {
       "ref": "PAIRTEST",
       "fields": {
-        "per_txn_limit_inr": {
+        "R-PAY-IMPS-MAX": {
           "override": "BANK_NARROW_ONLY",
           "type": "int"
         },
-        "daily_limit_inr": {
+        "R-PAY-DAILY-AMOUNT": {
           "override": "BANK_NARROW_ONLY",
           "type": "int"
         },
-        "cooling_cap_inr": {
+        "R-PAY-BENE-COOLING": {
           "override": "BANK_NARROW_ONLY",
           "type": "int"
         },
@@ -30,16 +30,16 @@
       }
     },
     "l1": {
-      "per_txn_limit_inr": 500000,
-      "daily_limit_inr": 1000000,
-      "cooling_cap_inr": 50000,
+      "R-PAY-IMPS-MAX": 500000,
+      "R-PAY-DAILY-AMOUNT": 1000000,
+      "R-PAY-BENE-COOLING": 50000,
       "approval_threshold_inr": 200000,
       "cooling_period_minutes": 1440
     },
     "l2": {
-      "per_txn_limit_inr": 500000,
-      "daily_limit_inr": 1000000,
-      "cooling_cap_inr": 50000,
+      "R-PAY-IMPS-MAX": 500000,
+      "R-PAY-DAILY-AMOUNT": 1000000,
+      "R-PAY-BENE-COOLING": 50000,
       "approval_threshold_inr": 200000,
       "cooling_period_minutes": 1440
     },
@@ -48,9 +48,9 @@
         "name": "the bank's proposal is accepted",
         "bank": "KGB001",
         "values": {
-          "per_txn_limit_inr": 400000,
-          "daily_limit_inr": 800000,
-          "cooling_cap_inr": 40000,
+          "R-PAY-IMPS-MAX": 400000,
+          "R-PAY-DAILY-AMOUNT": 800000,
+          "R-PAY-BENE-COOLING": 40000,
           "approval_threshold_inr": 100000,
           "cooling_period_minutes": 1440
         },
@@ -60,9 +60,9 @@
         "name": "a bank value wider than it inherits is refused",
         "bank": "KGB001",
         "values": {
-          "per_txn_limit_inr": 500001,
-          "daily_limit_inr": 800000,
-          "cooling_cap_inr": 40000,
+          "R-PAY-IMPS-MAX": 500001,
+          "R-PAY-DAILY-AMOUNT": 800000,
+          "R-PAY-BENE-COOLING": 40000,
           "approval_threshold_inr": 100000,
           "cooling_period_minutes": 1440
         },
@@ -76,9 +76,9 @@
         "bank": "KGB002",
         "proposal_bank": "KGB001",
         "values": {
-          "per_txn_limit_inr": 400000,
-          "daily_limit_inr": 800000,
-          "cooling_cap_inr": 40000,
+          "R-PAY-IMPS-MAX": 400000,
+          "R-PAY-DAILY-AMOUNT": 800000,
+          "R-PAY-BENE-COOLING": 40000,
           "approval_threshold_inr": 100000,
           "cooling_period_minutes": 1440
         },
